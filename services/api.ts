@@ -6,17 +6,29 @@ import { logToTerminal } from "../utils/logger";
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   logToTerminal(`Fetching ${url}`, { options });
 
-  const res = await fetch(url, options);
+  try {
+    const res = await fetch(url, options);
 
-  if (!res.ok) {
-    const errorMsg = `API Error ${res.status} at ${url}`;
-    logToTerminal(errorMsg, { status: res.status, statusText: res.statusText });
-    throw new Error(errorMsg);
+    if (!res.ok) {
+      const errorMsg = `API Error ${res.status} at ${url}`;
+      logToTerminal(errorMsg, {
+        status: res.status,
+        statusText: res.statusText,
+      });
+      throw new Error(errorMsg);
+    }
+
+    const data = await res.json();
+    logToTerminal(`Fetch success ${url}`, data);
+    return data;
+  } catch (err) {
+    const errorDetails =
+      err instanceof Error
+        ? { message: err.message, stack: err.stack, name: err.name }
+        : err;
+    logToTerminal(`Fetch failed for ${url}`, errorDetails);
+    throw err;
   }
-
-  const data = await res.json();
-  logToTerminal(`Fetch success ${url}`, data);
-  return data;
 }
 
 export const api = {
@@ -24,10 +36,13 @@ export const api = {
   createBooking: async (): Promise<Booking> => {
     logToTerminal("Creating booking...");
 
-    return await fetchJson<Booking>(`${API_BASE_URL}/booking`, {
+    const { id } = await fetchJson<{ id: string }>(`${API_BASE_URL}/booking`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
     });
+
+    // Use the ID to get the full booking details
+    return await fetchJson<Booking>(`${API_BASE_URL}/booking/${id}`);
   },
 
   // REAL booking fetch
@@ -57,7 +72,10 @@ export const api = {
   },
 
   // REAL assign vehicle
-  assignVehicle: async (bookingId: string, vehicleId: string): Promise<void> => {
+  assignVehicle: async (
+    bookingId: string,
+    vehicleId: string
+  ): Promise<void> => {
     logToTerminal(`Assigning vehicle ${vehicleId} to booking ${bookingId}`);
 
     await fetchJson(

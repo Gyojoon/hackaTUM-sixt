@@ -1,6 +1,6 @@
-export const API_BASE_URL = 'https://hackatum25.sixt.io/api';
+export const API_BASE_URL = "/api";
 
-export const MOCK_BOOKING_ID = 'B-123456';
+export const MOCK_BOOKING_ID = "B-123456";
 
 // Initial system instruction for the Chat Assistant
 export const CHAT_SYSTEM_INSTRUCTION = `
@@ -20,5 +20,5 @@ export const STEPS_LABELS = [
   "Protection",
   "Extras",
   "Payment",
-  "Key"
+  "Key",
 ];
