@@ -10,10 +10,9 @@ import { logToTerminal } from "../utils/logger";
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
-// Helper to safely parse JSON from AI response text
+// --- JSON CLEANUP HELPER ---
 function safeParseJSON<T>(text: string, fallback: T): T {
   try {
-    // Clean markdown code blocks if present
     const cleaned = text
       .replace(/```json/g, "")
       .replace(/```/g, "")
@@ -26,6 +25,9 @@ function safeParseJSON<T>(text: string, fallback: T): T {
 }
 
 export const geminiService = {
+  // ------------------------------------------------------------
+  // VEHICLES
+  // ------------------------------------------------------------
   async recommendVehicles(
     context: CustomerContext,
     vehicles: Vehicle[]
@@ -40,19 +42,23 @@ export const geminiService = {
 
     const model = "gemini-2.5-flash";
     const prompt = `
-      User Context: ${JSON.stringify(context)}
-      Available Vehicles: ${JSON.stringify(
-        vehicles.map((v) => ({
-          id: v.id,
-          name: v.name,
-          category: v.category,
-          features: v.features,
-        }))
-      )}
+User Context: ${JSON.stringify(context)}
+Available Vehicles: ${JSON.stringify(
+      vehicles.map((v) => ({
+        id: v.id,
+        name: v.name,
+        category: v.category,
+        features: v.features,
+      }))
+    )}
 
-      Task: Rank the available vehicles based on the user context. Return a JSON array.
-      For each vehicle, provide a 'reasoning' string explaining why it fits (or doesn't) in 1 sentence, and a 'score' (0-100).
-    `;
+Task: Rank all vehicles (0–100). Provide JSON list:
+{
+  "vehicleId": "...",
+  "reasoning": "...",
+  "score": number
+}
+`;
 
     const schema: Schema = {
       type: Type.ARRAY,
@@ -68,6 +74,7 @@ export const geminiService = {
 
     try {
       logToTerminal("Gemini: Recommending vehicles...", { context });
+
       const result = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -83,7 +90,6 @@ export const geminiService = {
 
       logToTerminal("Gemini: Vehicle recommendations received", parsed);
 
-      // Map back to full vehicle objects
       return parsed
         .map((p) => {
           const v = vehicles.find((veh) => veh.id === p.vehicleId);
@@ -93,15 +99,17 @@ export const geminiService = {
         .sort((a, b) => b.score - a.score);
     } catch (error) {
       logToTerminal("Gemini Error (Vehicles)", error);
-      console.error("Gemini Error", error);
       return vehicles.map((v) => ({
         item: v,
-        reasoning: "AI Unavailable",
+        reasoning: "AI unavailable",
         score: 50,
       }));
     }
   },
 
+  // ------------------------------------------------------------
+  // PROTECTIONS
+  // ------------------------------------------------------------
   async recommendProtections(
     context: CustomerContext,
     protections: Protection[]
@@ -116,12 +124,22 @@ export const geminiService = {
 
     const model = "gemini-2.5-flash";
     const prompt = `
-      User Context: ${JSON.stringify(context)}
-      Options: ${JSON.stringify(protections)}
-      
-      Recommend protection package. Risk averse users should get higher protection. Budget users lower.
-      Return JSON with protectionId, reasoning, score.
-    `;
+User Context: ${JSON.stringify(context)}
+
+Protection Packages:
+${JSON.stringify(protections)}
+
+TASK:
+Score ALL protection packages (0–100).
+Do NOT filter. Do NOT omit "I don't need protection".
+
+Return ONLY JSON array:
+{
+  "protectionId": "...",
+  "reasoning": "...",
+  "score": number
+}
+`;
 
     const schema: Schema = {
       type: Type.ARRAY,
@@ -137,6 +155,7 @@ export const geminiService = {
 
     try {
       logToTerminal("Gemini: Recommending protections...", { context });
+
       const result = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -152,12 +171,19 @@ export const geminiService = {
 
       logToTerminal("Gemini: Protection recommendations received", parsed);
 
-      return parsed
+      // Build map for lookup
+      const scoreMap = new Map(parsed.map((p) => [p.protectionId, p]));
+
+      // Return ALL protections with scores
+      return protections
         .map((p) => {
-          const item = protections.find((i) => i.id === p.protectionId);
-          return item ? { item, reasoning: p.reasoning, score: p.score } : null;
+          const ai = scoreMap.get(p.id);
+          return {
+            item: p,
+            reasoning: ai?.reasoning ?? "Alternative option",
+            score: ai?.score ?? 0,
+          };
         })
-        .filter((r): r is Recommendation<Protection> => r !== null)
         .sort((a, b) => b.score - a.score);
     } catch (e) {
       logToTerminal("Gemini Error (Protections)", e);
@@ -169,6 +195,9 @@ export const geminiService = {
     }
   },
 
+  // ------------------------------------------------------------
+  // ADDONS
+  // ------------------------------------------------------------
   async recommendAddons(
     context: CustomerContext,
     addons: Addon[]
@@ -183,11 +212,17 @@ export const geminiService = {
 
     const model = "gemini-2.5-flash";
     const prompt = `
-      Context: ${JSON.stringify(context)}
-      Addons: ${JSON.stringify(addons)}
-      Rank relevance of addons. Skiing -> Ski Rack. Baby -> Baby Seat.
-      Return JSON: addonId, reasoning, score.
-    `;
+Context: ${JSON.stringify(context)}
+Addons: ${JSON.stringify(addons)}
+
+Task:
+Score ALL addons (0–100). Return JSON:
+{
+  "addonId": "...",
+  "reasoning": "...",
+  "score": number
+}
+`;
 
     const schema: Schema = {
       type: Type.ARRAY,
@@ -203,6 +238,7 @@ export const geminiService = {
 
     try {
       logToTerminal("Gemini: Recommending addons...", { context });
+
       const result = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -227,10 +263,17 @@ export const geminiService = {
         .sort((a, b) => b.score - a.score);
     } catch (e) {
       logToTerminal("Gemini Error (Addons)", e);
-      return [];
+      return addons.map((a) => ({
+        item: a,
+        reasoning: "Available",
+        score: 50,
+      }));
     }
   },
 
+  // ------------------------------------------------------------
+  // CHAT
+  // ------------------------------------------------------------
   async chat(
     history: { role: string; content: string }[],
     currentContext: any
@@ -246,6 +289,7 @@ export const geminiService = {
 
     try {
       logToTerminal("Gemini: Chat request", { history: history.slice(-2) });
+
       const result = await ai.models.generateContent({
         model,
         contents: history.map((h) => ({
@@ -254,6 +298,7 @@ export const geminiService = {
         })),
         config: { systemInstruction },
       });
+
       const response = result.text || "I didn't catch that.";
       logToTerminal("Gemini: Chat response", { response });
       return response;
