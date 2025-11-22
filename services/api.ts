@@ -2,6 +2,17 @@ import { API_BASE_URL } from "../constants";
 import { Booking, Vehicle, Protection, Addon } from "../types";
 import { logToTerminal } from "../utils/logger";
 
+// ----------------------------
+// RAW API TYPES
+// ----------------------------
+type RawBooking = {
+  id: string;
+  createdAt?: string;
+  status: string;
+  bookedCategory?: string;
+  selectedVehicle?: any;
+};
+
 // Generic fetch wrapper
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   logToTerminal(`Fetching ${url}`, { options });
@@ -32,7 +43,9 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  // REAL booking creation
+  // ----------------------------
+  // CREATE BOOKING (mapped)
+  // ----------------------------
   createBooking: async (): Promise<Booking> => {
     logToTerminal("Creating booking...");
 
@@ -41,55 +54,88 @@ export const api = {
       headers: { "Content-Type": "application/json" },
     });
 
-    // Use the ID to get the full booking details
-    return await fetchJson<Booking>(`${API_BASE_URL}/booking/${id}`);
+    const raw = await fetchJson<RawBooking>(`${API_BASE_URL}/booking/${id}`);
+
+    // Normalize → frontend-safe Booking object
+    const booking: Booking = {
+      id: raw.id,
+      customerName: "Guest",
+      dates: {
+        start: raw.createdAt ?? "",
+        end: raw.createdAt ?? "",
+      },
+      location: "Online Check-in",
+      status: raw.status === "completed" ? "completed" : "confirmed",
+      basePrice: 0, // ⭐ Always defined, never NaN
+    };
+
+    return booking;
   },
 
-  // REAL booking fetch
+  // ----------------------------
+  // GET BOOKING (mapped)
+  // ----------------------------
   getBooking: async (id: string): Promise<Booking> => {
-    return await fetchJson<Booking>(`${API_BASE_URL}/booking/${id}`);
+    const raw = await fetchJson<RawBooking>(`${API_BASE_URL}/booking/${id}`);
+
+    return {
+      id: raw.id,
+      customerName: "Guest",
+      dates: {
+        start: raw.createdAt ?? "",
+        end: raw.createdAt ?? "",
+      },
+      location: "Online Check-in",
+      status: raw.status === "completed" ? "completed" : "confirmed",
+      basePrice: 0,
+    };
   },
 
-  // REAL vehicles (NO mock fallback!)
+  // ----------------------------
+  // GET VEHICLES
+  // ----------------------------
   getVehicles: async (bookingId: string): Promise<Vehicle[]> => {
-    const response = await fetchJson<{ deals: any[] }>(
+    const raw = await fetchJson<any>(
       `${API_BASE_URL}/booking/${bookingId}/vehicles`
     );
 
-    return response.deals.map((deal: any) => ({
-      id: deal.vehicle.id,
-      name: `${deal.vehicle.brand} ${deal.vehicle.model}`,
-      category: deal.vehicle.acrissCode,
-      price: deal.pricing.displayPrice.amount,
-      imageUrl: deal.vehicle.images[0],
-      features: deal.vehicle.attributes.map((attr: any) => attr.value),
-      transmission: deal.vehicle.transmissionType.toLowerCase(),
-      seats: deal.vehicle.passengersCount,
-      bags: deal.vehicle.bagsCount,
-      brand: deal.vehicle.brand,
-      model: deal.vehicle.model,
-      groupType: deal.vehicle.groupType,
-      fuelType: deal.vehicle.fuelType,
-      isNewCar: deal.vehicle.isNewCar,
-      isRecommended: deal.vehicle.isRecommended,
-      isExcitingDiscount: deal.vehicle.isExcitingDiscount,
-      attributes: deal.vehicle.attributes,
-      upsellReasons: deal.vehicle.upsellReasons,
-      pricing: deal.pricing,
-    }));
+    return raw.deals.map((deal: any) => {
+      const rawPrice = deal?.pricing?.displayPrice?.amount;
+      const price = Number(rawPrice);
+
+      return {
+        id: deal.vehicle.id,
+        name: `${deal.vehicle.brand} ${deal.vehicle.model}`,
+        category: deal.vehicle.groupType,
+        price: isNaN(price) ? 0 : price, // ⭐ NEVER NaN
+        imageUrl: deal.vehicle.images?.[0] ?? "",
+        features: deal.vehicle.attributes?.map((a: any) => a.value) ?? [],
+        transmission: deal.vehicle.transmissionType,
+        seats: deal.vehicle.passengersCount,
+        bags: deal.vehicle.bagsCount,
+        attributes: deal.vehicle.attributes,
+        isNewCar: deal.vehicle.isNewCar,
+      };
+    });
   },
 
-  // REAL protections
+  // ----------------------------
+  // GET PROTECTIONS
+  // ----------------------------
   getProtections: async (bookingId: string): Promise<Protection[]> => {
-    const response = await fetchJson<{ protectionPackages: any[] }>(
+    const response = await fetchJson<{ protectionPackages: any }>(
       `${API_BASE_URL}/booking/${bookingId}/protections`
     );
 
-    return response.protectionPackages.map((pkg: any) => ({
+    const packages = Array.isArray(response.protectionPackages)
+      ? response.protectionPackages
+      : [response.protectionPackages];
+
+    return packages.map((pkg: any) => ({
       id: pkg.id,
       name: pkg.name,
-      price: pkg.price.displayPrice.amount,
-      description: pkg.includes[0]?.description || "", // Fallback description
+      price: Number(pkg.price?.displayPrice?.amount) || 0,
+      description: pkg.includes?.[0]?.description || pkg.description || "",
       coverageLevel:
         pkg.ratingStars >= 3
           ? "premium"
@@ -103,19 +149,33 @@ export const api = {
     }));
   },
 
-  // REAL addons
+  // ----------------------------
+  // GET ADDONS
+  // ----------------------------
   getAddons: async (bookingId: string): Promise<Addon[]> => {
-    return await fetchJson<Addon[]>(
+    const raw = await fetchJson<any>(
       `${API_BASE_URL}/booking/${bookingId}/addons`
+    );
+
+    // Normalize Sixt add-ons
+    return raw.addons.flatMap((group: any) =>
+      group.options.map((o: any) => ({
+        id: o.chargeDetail.id,
+        name: o.chargeDetail.title,
+        price: Number(o.additionalInfo?.price?.displayPrice?.amount) || 0,
+        description: o.chargeDetail.description,
+      }))
     );
   },
 
-  // REAL assign vehicle
+  // ----------------------------
+  // ASSIGN VEHICLE
+  // ----------------------------
   assignVehicle: async (
     bookingId: string,
     vehicleId: string
   ): Promise<void> => {
-    logToTerminal(`Assigning vehicle ${vehicleId} to booking ${bookingId}`);
+    logToTerminal(`Assigning vehicle ${vehicleId} → booking ${bookingId}`);
 
     await fetchJson(
       `${API_BASE_URL}/booking/${bookingId}/vehicles/${vehicleId}`,
@@ -123,13 +183,15 @@ export const api = {
     );
   },
 
-  // REAL assign protection
+  // ----------------------------
+  // ASSIGN PROTECTION
+  // ----------------------------
   assignProtection: async (
     bookingId: string,
     protectionId: string
   ): Promise<void> => {
     logToTerminal(
-      `Assigning protection ${protectionId} to booking ${bookingId}`
+      `Assigning protection ${protectionId} → booking ${bookingId}`
     );
 
     await fetchJson(
@@ -138,7 +200,9 @@ export const api = {
     );
   },
 
-  // REAL booking completion
+  // ----------------------------
+  // COMPLETE BOOKING
+  // ----------------------------
   completeBooking: async (bookingId: string): Promise<void> => {
     logToTerminal(`Completing booking ${bookingId}`);
 
@@ -147,14 +211,15 @@ export const api = {
     });
   },
 
-  // REAL car controls
-  carLock: async (): Promise<void> => {
-    await fetchJson(`${API_BASE_URL}/car/lock`, { method: "POST" });
-  },
-  carUnlock: async (): Promise<void> => {
-    await fetchJson(`${API_BASE_URL}/car/unlock`, { method: "POST" });
-  },
-  carBlink: async (): Promise<void> => {
-    await fetchJson(`${API_BASE_URL}/car/blink`, { method: "POST" });
-  },
+  // ----------------------------
+  // CAR CONTROLS
+  // ----------------------------
+  carLock: async () =>
+    fetchJson(`${API_BASE_URL}/car/lock`, { method: "POST" }),
+
+  carUnlock: async () =>
+    fetchJson(`${API_BASE_URL}/car/unlock`, { method: "POST" }),
+
+  carBlink: async () =>
+    fetchJson(`${API_BASE_URL}/car/blink`, { method: "POST" }),
 };
