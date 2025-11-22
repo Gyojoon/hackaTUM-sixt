@@ -52,16 +52,55 @@ export const api = {
 
   // REAL vehicles (NO mock fallback!)
   getVehicles: async (bookingId: string): Promise<Vehicle[]> => {
-    return await fetchJson<Vehicle[]>(
+    const response = await fetchJson<{ deals: any[] }>(
       `${API_BASE_URL}/booking/${bookingId}/vehicles`
     );
+
+    return response.deals.map((deal: any) => ({
+      id: deal.vehicle.id,
+      name: `${deal.vehicle.brand} ${deal.vehicle.model}`,
+      category: deal.vehicle.acrissCode,
+      price: deal.pricing.displayPrice.amount,
+      imageUrl: deal.vehicle.images[0],
+      features: deal.vehicle.attributes.map((attr: any) => attr.value),
+      transmission: deal.vehicle.transmissionType.toLowerCase(),
+      seats: deal.vehicle.passengersCount,
+      bags: deal.vehicle.bagsCount,
+      brand: deal.vehicle.brand,
+      model: deal.vehicle.model,
+      groupType: deal.vehicle.groupType,
+      fuelType: deal.vehicle.fuelType,
+      isNewCar: deal.vehicle.isNewCar,
+      isRecommended: deal.vehicle.isRecommended,
+      isExcitingDiscount: deal.vehicle.isExcitingDiscount,
+      attributes: deal.vehicle.attributes,
+      upsellReasons: deal.vehicle.upsellReasons,
+      pricing: deal.pricing,
+    }));
   },
 
   // REAL protections
   getProtections: async (bookingId: string): Promise<Protection[]> => {
-    return await fetchJson<Protection[]>(
+    const response = await fetchJson<{ protectionPackages: any[] }>(
       `${API_BASE_URL}/booking/${bookingId}/protections`
     );
+
+    return response.protectionPackages.map((pkg: any) => ({
+      id: pkg.id,
+      name: pkg.name,
+      price: pkg.price.displayPrice.amount,
+      description: pkg.includes[0]?.description || "", // Fallback description
+      coverageLevel:
+        pkg.ratingStars >= 3
+          ? "premium"
+          : pkg.ratingStars === 2
+          ? "medium"
+          : "basic",
+      ratingStars: pkg.ratingStars,
+      includes: pkg.includes,
+      excludes: pkg.excludes,
+      pricing: pkg.price,
+    }));
   },
 
   // REAL addons

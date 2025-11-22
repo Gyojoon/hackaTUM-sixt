@@ -6,7 +6,7 @@ export interface Booking {
     end: string;
   };
   location: string;
-  status: 'confirmed' | 'draft' | 'completed';
+  status: "confirmed" | "draft" | "completed";
   basePrice: number;
 }
 
@@ -17,9 +17,38 @@ export interface Vehicle {
   price: number; // Per day upgrade cost or total
   imageUrl: string;
   features: string[];
-  transmission: 'manual' | 'automatic';
+  transmission: "manual" | "automatic";
   seats: number;
   bags: number;
+  // New fields from API
+  brand: string;
+  model: string;
+  groupType: string;
+  fuelType: string;
+  isNewCar: boolean;
+  isRecommended: boolean;
+  isExcitingDiscount: boolean;
+  attributes: {
+    key: string;
+    title: string;
+    value: string;
+    iconUrl?: string;
+  }[];
+  upsellReasons: {
+    title: string;
+    description: string;
+  }[];
+  pricing: {
+    displayPrice: {
+      amount: number;
+      currency: string;
+      suffix: string;
+    };
+    totalPrice: {
+      amount: number;
+      currency: string;
+    };
+  };
 }
 
 export interface Protection {
@@ -27,7 +56,30 @@ export interface Protection {
   name: string;
   price: number;
   description: string;
-  coverageLevel: 'basic' | 'medium' | 'premium';
+  coverageLevel: "basic" | "medium" | "premium";
+  // New fields from API
+  ratingStars: number;
+  includes: {
+    id: string;
+    title: string;
+    description: string;
+  }[];
+  excludes: {
+    id: string;
+    title: string;
+    description: string;
+  }[];
+  pricing: {
+    displayPrice: {
+      amount: number;
+      currency: string;
+      suffix: string;
+    };
+    totalPrice: {
+      amount: number;
+      currency: string;
+    };
+  };
 }
 
 export interface Addon {
@@ -63,7 +115,7 @@ export enum CheckoutStep {
 }
 
 export interface ChatMessage {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   timestamp: number;
 }

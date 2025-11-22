@@ -1,19 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import { useBooking } from '../context/BookingContext';
-import { api } from '../services/api';
-import { geminiService } from '../services/geminiService';
-import { Vehicle, Recommendation } from '../types';
+import React, { useEffect, useState } from "react";
+import { useBooking } from "../context/BookingContext";
+import { api } from "../services/api";
+import { geminiService } from "../services/geminiService";
+import { Vehicle, Recommendation } from "../types";
 
 export const VehicleSelectionStep: React.FC = () => {
-  const { booking, customerContext, setBooking, setSelectedVehicle, nextStep } = useBooking();
-  const [recommendations, setRecommendations] = useState<Recommendation<Vehicle>[]>([]);
+  const { booking, customerContext, setBooking, setSelectedVehicle, nextStep } =
+    useBooking();
+  const [recommendations, setRecommendations] = useState<
+    Recommendation<Vehicle>[]
+  >([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchAndRecommend = async () => {
       if (!booking) return;
       const vehicles = await api.getVehicles(booking.id);
-      const recs = await geminiService.recommendVehicles(customerContext, vehicles);
+      const recs = await geminiService.recommendVehicles(
+        customerContext,
+        vehicles
+      );
       setRecommendations(recs);
       setLoading(false);
     };
@@ -33,47 +39,61 @@ export const VehicleSelectionStep: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center h-64">
         <i className="fa-solid fa-circle-notch fa-spin text-4xl text-sixt-orange mb-4"></i>
-        <p className="text-gray-500 font-medium">AI is analyzing the fleet for your trip...</p>
+        <p className="text-gray-500 font-medium">
+          AI is analyzing the fleet for your trip...
+        </p>
       </div>
     );
   }
 
   return (
     <div className="animate-fade-in">
-      <h2 className="text-2xl font-extrabold text-sixt-black mb-6">Choose Your Vehicle</h2>
-      
+      <h2 className="text-2xl font-extrabold text-sixt-black mb-6">
+        Choose Your Vehicle
+      </h2>
+
       <div className="grid gap-6">
         {recommendations.map((rec, index) => (
-          <div 
+          <div
             key={rec.item.id}
             onClick={() => handleSelect(rec.item)}
-            className={`relative bg-white rounded-2xl overflow-hidden transition-all cursor-pointer hover:shadow-xl border-2 group ${index === 0 ? 'border-sixt-orange ring-4 ring-orange-50' : 'border-transparent hover:border-gray-200 shadow-md'}`}
+            className={`relative bg-white rounded-2xl overflow-hidden transition-all cursor-pointer hover:shadow-xl border-2 group ${
+              index === 0
+                ? "border-sixt-orange ring-4 ring-orange-50"
+                : "border-transparent hover:border-gray-200 shadow-md"
+            }`}
           >
             {index === 0 && (
               <div className="absolute top-0 right-0 bg-sixt-orange text-white text-xs font-bold px-3 py-1 rounded-bl-xl z-10">
                 <i className="fa-solid fa-star mr-1"></i> TOP PICK
               </div>
             )}
-            
+
             <div className="flex flex-col sm:flex-row">
               <div className="w-full sm:w-1/2 h-48 sm:h-auto relative overflow-hidden bg-gray-100">
-                <img 
-                  src={rec.item.imageUrl} 
-                  alt={rec.item.name} 
+                <img
+                  src={rec.item.imageUrl}
+                  alt={rec.item.name}
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
-              
+
               <div className="p-5 flex flex-col justify-between flex-1">
                 <div>
                   <div className="flex justify-between items-start">
                     <div>
-                      <h3 className="font-bold text-xl text-sixt-black">{rec.item.name}</h3>
-                      <p className="text-sm text-gray-500 mb-2">{rec.item.category}</p>
+                      <h3 className="font-bold text-xl text-sixt-black">
+                        {rec.item.name}
+                      </h3>
+                      <p className="text-sm text-gray-500 mb-2">
+                        {rec.item.category}
+                      </p>
                     </div>
                     <div className="text-right">
                       <span className="block font-bold text-lg text-sixt-orange">
-                        {rec.item.price > 0 ? `+€${rec.item.price}` : 'Included'}
+                        {rec.item.price > 0
+                          ? `+€${rec.item.price}`
+                          : "Included"}
                       </span>
                       <span className="text-xs text-gray-400">per day</span>
                     </div>
@@ -82,15 +102,28 @@ export const VehicleSelectionStep: React.FC = () => {
                   {/* AI Reasoning Bubble */}
                   <div className="bg-orange-50 border border-orange-100 rounded-lg p-2 mb-3 flex gap-2 items-start">
                     <i className="fa-solid fa-robot text-sixt-orange mt-1 text-xs"></i>
-                    <p className="text-xs text-gray-700 italic">"{rec.reasoning}"</p>
+                    <p className="text-xs text-gray-700 italic">
+                      "{rec.reasoning}"
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap gap-2 text-xs text-gray-600 mb-4">
-                    {rec.item.features.map(f => (
-                      <span key={f} className="bg-gray-100 px-2 py-1 rounded-md">{f}</span>
+                    {rec.item.attributes.slice(0, 3).map((attr) => (
+                      <span
+                        key={attr.key}
+                        className="bg-gray-100 px-2 py-1 rounded-md flex items-center gap-1"
+                      >
+                        {attr.iconUrl && (
+                          <img src={attr.iconUrl} className="w-3 h-3" alt="" />
+                        )}
+                        {attr.value}
+                      </span>
                     ))}
-                    <span className="bg-gray-100 px-2 py-1 rounded-md"><i className="fa-solid fa-chair mr-1"></i>{rec.item.seats}</span>
-                    <span className="bg-gray-100 px-2 py-1 rounded-md"><i className="fa-solid fa-suitcase mr-1"></i>{rec.item.bags}</span>
+                    {rec.item.isNewCar && (
+                      <span className="bg-green-100 text-green-700 px-2 py-1 rounded-md font-bold">
+                        NEW
+                      </span>
+                    )}
                   </div>
                 </div>
 
