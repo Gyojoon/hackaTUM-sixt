@@ -1,17 +1,21 @@
 import { API_BASE_URL } from "../constants";
 import { Booking, Vehicle, Protection, Addon } from "../types";
+import { logToTerminal } from "../utils/logger";
 
 // Helper for fetch handling
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+  logToTerminal(`Fetching ${url}`, { options });
   const res = await fetch(url, options);
   if (!res.ok) {
     // Fallback for demo if API is unreachable/cors issues during Hackathon simulation
-    console.warn(
-      `API Error ${res.status} at ${url}. Using mock data if available.`
-    );
+    const errorMsg = `API Error ${res.status} at ${url}`;
+    logToTerminal(errorMsg, { status: res.status, statusText: res.statusText });
+    console.warn(`${errorMsg}. Using mock data if available.`);
     throw new Error(`API Error: ${res.statusText}`);
   }
-  return res.json();
+  const data = await res.json();
+  logToTerminal(`Fetch success ${url}`, data);
+  return data;
 }
 
 // MOCK DATA GENERATORS (Fallbacks for stability during demo)
@@ -115,17 +119,20 @@ const MOCK_ADDONS: Addon[] = [
 
 export const api = {
   createBooking: async (): Promise<Booking> => {
+    logToTerminal("Creating booking...");
     // In real app: POST /api/booking. Here we return a mock.
     return new Promise((resolve) =>
       setTimeout(() => {
-        resolve({
+        const booking = {
           id: `B-${Math.floor(Math.random() * 100000)}`,
           customerName: "Max Mustermann",
           dates: { start: "2023-11-20", end: "2023-11-23" },
           location: "Munich Airport",
-          status: "draft",
+          status: "draft" as const,
           basePrice: 120,
-        });
+        };
+        logToTerminal("Booking created", booking);
+        resolve(booking);
       }, 800)
     );
   },
@@ -179,6 +186,7 @@ export const api = {
     bookingId: string,
     vehicleId: string
   ): Promise<void> => {
+    logToTerminal(`Assigning vehicle ${vehicleId} to booking ${bookingId}`);
     // POST /api/booking/<ID>/vehicles/<VID>
     await new Promise((resolve) => setTimeout(resolve, 500));
   },
@@ -187,21 +195,28 @@ export const api = {
     bookingId: string,
     protectionId: string
   ): Promise<void> => {
+    logToTerminal(
+      `Assigning protection ${protectionId} to booking ${bookingId}`
+    );
     await new Promise((resolve) => setTimeout(resolve, 300));
   },
 
   completeBooking: async (bookingId: string): Promise<void> => {
+    logToTerminal(`Completing booking ${bookingId}`);
     await new Promise((resolve) => setTimeout(resolve, 1500));
   },
 
   // Car Controls
   carLock: async (): Promise<void> => {
+    logToTerminal("Locking car...");
     await new Promise((resolve) => setTimeout(resolve, 800));
   },
   carUnlock: async (): Promise<void> => {
+    logToTerminal("Unlocking car...");
     await new Promise((resolve) => setTimeout(resolve, 800));
   },
   carBlink: async (): Promise<void> => {
+    logToTerminal("Blinking car lights...");
     await new Promise((resolve) => setTimeout(resolve, 800));
   },
 };

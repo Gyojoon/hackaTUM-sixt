@@ -6,6 +6,7 @@ import {
   Addon,
   Recommendation,
 } from "../types";
+import { logToTerminal } from "../utils/logger";
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
@@ -66,6 +67,7 @@ export const geminiService = {
     };
 
     try {
+      logToTerminal("Gemini: Recommending vehicles...", { context });
       const result = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -79,6 +81,8 @@ export const geminiService = {
         { vehicleId: string; reasoning: string; score: number }[]
       >(result.text || "[]", []);
 
+      logToTerminal("Gemini: Vehicle recommendations received", parsed);
+
       // Map back to full vehicle objects
       return parsed
         .map((p) => {
@@ -88,6 +92,7 @@ export const geminiService = {
         .filter((r): r is Recommendation<Vehicle> => r !== null)
         .sort((a, b) => b.score - a.score);
     } catch (error) {
+      logToTerminal("Gemini Error (Vehicles)", error);
       console.error("Gemini Error", error);
       return vehicles.map((v) => ({
         item: v,
@@ -131,6 +136,7 @@ export const geminiService = {
     };
 
     try {
+      logToTerminal("Gemini: Recommending protections...", { context });
       const result = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -144,6 +150,8 @@ export const geminiService = {
         { protectionId: string; reasoning: string; score: number }[]
       >(result.text || "[]", []);
 
+      logToTerminal("Gemini: Protection recommendations received", parsed);
+
       return parsed
         .map((p) => {
           const item = protections.find((i) => i.id === p.protectionId);
@@ -152,6 +160,7 @@ export const geminiService = {
         .filter((r): r is Recommendation<Protection> => r !== null)
         .sort((a, b) => b.score - a.score);
     } catch (e) {
+      logToTerminal("Gemini Error (Protections)", e);
       return protections.map((p) => ({
         item: p,
         reasoning: "Available",
@@ -193,6 +202,7 @@ export const geminiService = {
     };
 
     try {
+      logToTerminal("Gemini: Recommending addons...", { context });
       const result = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -205,6 +215,9 @@ export const geminiService = {
       const parsed = safeParseJSON<
         { addonId: string; reasoning: string; score: number }[]
       >(result.text || "[]", []);
+
+      logToTerminal("Gemini: Addon recommendations received", parsed);
+
       return parsed
         .map((p) => {
           const item = addons.find((i) => i.id === p.addonId);
@@ -213,6 +226,7 @@ export const geminiService = {
         .filter((r): r is Recommendation<Addon> => r !== null)
         .sort((a, b) => b.score - a.score);
     } catch (e) {
+      logToTerminal("Gemini Error (Addons)", e);
       return [];
     }
   },
@@ -231,6 +245,7 @@ export const geminiService = {
     )}. Answer concisely.`;
 
     try {
+      logToTerminal("Gemini: Chat request", { history: history.slice(-2) });
       const result = await ai.models.generateContent({
         model,
         contents: history.map((h) => ({
@@ -239,8 +254,11 @@ export const geminiService = {
         })),
         config: { systemInstruction },
       });
-      return result.text || "I didn't catch that.";
+      const response = result.text || "I didn't catch that.";
+      logToTerminal("Gemini: Chat response", { response });
+      return response;
     } catch (e) {
+      logToTerminal("Gemini Error (Chat)", e);
       return "Sorry, I'm having trouble connecting right now.";
     }
   },
