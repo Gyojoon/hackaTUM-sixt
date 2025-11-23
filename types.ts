@@ -88,6 +88,7 @@ export interface CustomerContext {
   luggage: string; // e.g., 'light', 'heavy', 'sports gear'
   drivingComfort: string; // e.g., 'relaxed', 'sporty'
   budgetFocus: boolean;
+  priceRange?: number; // Max price per day
   duration: number;
   additionalNotes?: string;
 }

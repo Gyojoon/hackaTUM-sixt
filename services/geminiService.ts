@@ -62,12 +62,13 @@ Available Vehicles: ${JSON.stringify(
         name: v.name,
         category: v.category,
         features: v.features,
+        price: v.pricing.displayPrice.amount,
       }))
     )}
 
 Task: Rank all vehicles (0–100). Provide a JSON array where each object has:
 - vehicleId: The exact "id" from the Available Vehicles list.
-- reasoning: A short explanation. If the user provided "additionalNotes" (e.g. roadtrip), highlight specific vehicle features that match those needs.
+- reasoning: A short explanation. If the user provided "additionalNotes" (e.g. roadtrip), highlight specific vehicle features that match those needs. If "priceRange" is set, penalize vehicles that exceed it.
 - score: A number between 0 and 100.
 
 Example:
@@ -302,12 +303,13 @@ User Text: "${text}"
 
 Map to these fields if possible:
 - tripType: One of ["Business", "Leisure", "Family Trip", "Moving"]
-- passengers: Number (1-5)
+- passengers: Number (1-9)
 - duration: Number (1-30)
 - luggage: One of ["Light", "Normal", "Heavy/Sports"]
+- priceRange: Number (Max price per day in EUR)
 
 Return a JSON object with ONLY the fields you found. Do not guess if not mentioned.
-Example: {"passengers": 4, "tripType": "Family Trip"}
+Example: {"passengers": 6, "tripType": "Family Trip", "priceRange": 150}
 `;
 
     const schema: Schema = {
@@ -323,6 +325,7 @@ Example: {"passengers": 4, "tripType": "Family Trip"}
           type: Type.STRING,
           enum: ["Light", "Normal", "Heavy/Sports"],
         },
+        priceRange: { type: Type.INTEGER },
       },
     };
 
