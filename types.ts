@@ -95,6 +95,7 @@ export interface CustomerContext {
   luggage: string; // e.g., 'light', 'heavy', 'sports gear'
   drivingComfort: string; // e.g., 'relaxed', 'sporty'
   budgetFocus: boolean;
+  duration: number;
 }
 
 export interface Recommendation<T> {

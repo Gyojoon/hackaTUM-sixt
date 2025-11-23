@@ -37,6 +37,7 @@ const defaultContext: CustomerContext = {
   luggage: "",
   drivingComfort: "",
   budgetFocus: false,
+  duration: 3,
 };
 
 const BookingContext = createContext<BookingContextType | undefined>(undefined);
