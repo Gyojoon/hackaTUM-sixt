@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useBooking } from "../context/BookingContext";
 import { api } from "../services/api";
 import { geminiService } from "../services/geminiService";
@@ -11,6 +11,14 @@ export const VehicleSelectionStep: React.FC = () => {
     Recommendation<Vehicle>[]
   >([]);
   const [loading, setLoading] = useState(true);
+  // Filter / sort state
+  const [sortBy, setSortBy] = useState<
+    "recommended" | "price-asc" | "price-desc" | "seats-desc" | "seats-asc"
+  >("recommended");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
+  const [minSeats, setMinSeats] = useState<number>(1);
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchAndRecommend = async () => {
@@ -25,6 +33,67 @@ export const VehicleSelectionStep: React.FC = () => {
     };
     fetchAndRecommend();
   }, [booking, customerContext]);
+
+  // derive available categories & features
+  const availableCategories = useMemo(() => {
+    const set = new Set<string>();
+    recommendations.forEach((r) => set.add(r.item.category));
+    return Array.from(set);
+  }, [recommendations]);
+
+  const availableFeatures = useMemo(() => {
+    const set = new Set<string>();
+    recommendations.forEach((r) => r.item.features?.forEach((f) => set.add(f)));
+    return Array.from(set);
+  }, [recommendations]);
+
+  const filteredAndSorted = useMemo(() => {
+    let list = recommendations.slice();
+
+    // filter category
+    if (selectedCategories.length > 0) {
+      list = list.filter((r) => selectedCategories.includes(r.item.category));
+    }
+
+    // filter features (all selected features must be present)
+    if (selectedFeatures.length > 0) {
+      list = list.filter((r) =>
+        selectedFeatures.every((f) => r.item.features?.includes(f))
+      );
+    }
+
+    // filter seats
+    if (minSeats && minSeats > 1) {
+      list = list.filter((r) => (r.item.seats ?? 0) >= minSeats);
+    }
+
+    // filter price
+    if (maxPrice !== null) {
+      list = list.filter((r) => r.item.price <= maxPrice!);
+    }
+
+    // sort
+    switch (sortBy) {
+      case "price-asc":
+        list.sort((a, b) => a.item.price - b.item.price);
+        break;
+      case "price-desc":
+        list.sort((a, b) => b.item.price - a.item.price);
+        break;
+      case "seats-asc":
+        list.sort((a, b) => (a.item.seats ?? 0) - (b.item.seats ?? 0));
+        break;
+      case "seats-desc":
+        list.sort((a, b) => (b.item.seats ?? 0) - (a.item.seats ?? 0));
+        break;
+      case "recommended":
+      default:
+        list.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+        break;
+    }
+
+    return list;
+  }, [recommendations, selectedCategories, selectedFeatures, minSeats, maxPrice, sortBy]);
 
   const handleSelect = async (vehicle: Vehicle) => {
     if (!booking) return;
@@ -62,8 +131,130 @@ export const VehicleSelectionStep: React.FC = () => {
         Choose Your Vehicle
       </h2>
 
+      {/* Filters & Sort */}
+      <div className="mb-6 p-4 bg-white rounded-2xl shadow-sm border">
+        <div className="flex flex-col lg:flex-row gap-4">
+          <div className="flex-1">
+            <div className="grid grid-cols-1 gap-4">
+              <div>
+                <label className="block text-sm font-semibold mb-1">Sort</label>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                  className="w-full border rounded-md px-3 py-2 text-sm"
+                >
+                  <option value="recommended">Recommended</option>
+                  <option value="price-asc">Price: Low → High</option>
+                  <option value="price-desc">Price: High → Low</option>
+                  <option value="seats-desc">Seats: High → Low</option>
+                  <option value="seats-asc">Seats: Low → High</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-1">Min seats</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={minSeats}
+                  onChange={(e) => setMinSeats(Number(e.target.value || 1))}
+                  className="w-full border rounded-md px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-1">Max price (€)</label>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="no limit"
+                  value={maxPrice ?? ""}
+                  onChange={(e) =>
+                    setMaxPrice(e.target.value === "" ? null : Number(e.target.value))
+                  }
+                  className="w-full border rounded-md px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1">
+            <div className="mb-2 text-sm font-semibold">Categories</div>
+            <div className="flex gap-2 flex-wrap">
+              {availableCategories.map((cat) => {
+                const checked = selectedCategories.includes(cat);
+                return (
+                  <label
+                    key={cat}
+                    className={`text-xs border rounded-full px-3 py-1 cursor-pointer ${
+                      checked ? "bg-sixt-orange text-white" : "bg-gray-100"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setSelectedCategories((s) =>
+                          s.includes(cat) ? s.filter((x) => x !== cat) : [...s, cat]
+                        )
+                      }
+                      className="mr-2 hidden"
+                    />
+                    {cat}
+                  </label>
+                );
+              })}
+            </div>
+            {availableFeatures.length > 0 && (
+              <>
+                <div className="mt-3 mb-2 text-sm font-semibold">Features</div>
+                <div className="flex gap-2 flex-wrap">
+                  {availableFeatures.map((f) => {
+                    const checked = selectedFeatures.includes(f);
+                    return (
+                      <label
+                        key={f}
+                        className={`text-xs border rounded-full px-3 py-1 cursor-pointer ${
+                          checked ? "bg-sixt-black text-white" : "bg-gray-100"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setSelectedFeatures((s) =>
+                              s.includes(f) ? s.filter((x) => x !== f) : [...s, f]
+                            )
+                          }
+                          className="mr-2 hidden"
+                        />
+                        {f}
+                      </label>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="mt-3 text-right">
+          <button
+            onClick={() => {
+              setSelectedCategories([]);
+              setSelectedFeatures([]);
+              setMinSeats(1);
+              setMaxPrice(null);
+              setSortBy("recommended");
+            }}
+            className="text-sm text-gray-600 hover:underline"
+          >
+            Reset filters
+          </button>
+        </div>
+      </div>
+
       <div className="grid gap-6">
-        {recommendations.map((rec, index) => (
+        {filteredAndSorted.map((rec, index) => (
           <div
             key={rec.item.id}
             onClick={() => handleSelect(rec.item)}

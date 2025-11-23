@@ -5,9 +5,7 @@ import { logToTerminal } from "../utils/logger";
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 const MODELS = [
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
+  "gemini-2.5-flash",
 ];
 
 async function generateWithFallback(params: any) {
@@ -68,10 +66,17 @@ Available Vehicles: ${JSON.stringify(
 
 Task: Rank all vehicles (0–100). Provide a JSON array where each object has:
 - vehicleId: The exact "id" from the Available Vehicles list.
-- reasoning: A short explanation. If the user provided "additionalNotes" (e.g. roadtrip), highlight specific vehicle features that match those needs. If "priceRange" is set, penalize vehicles that exceed it.
+- reasoning: A short explanation. If the user provided "additionalNotes" (e.g. roadtrip), highlight specific vehicle features that match those needs.
 - score: A number between 0 and 100.
 
-Example:
+Important for price handling:
+- Treat any 'priceRange' present in the user context as EUR per day.
+- When comparing prices, use EUR numeric values only (no currency symbols).
+- If the user mentioned another currency (for example USD or $), convert it to EUR using 1 USD = 0.92 EUR (approx.) before comparing; round to the nearest integer.
+
+Behavior note: Penalize vehicles whose daily price in EUR exceeds the provided 'priceRange'. Use the converted/parsed numeric value for any comparisons — do not assume other currencies.
+
+Example output (JSON only):
 [
   { "vehicleId": "uuid-1", "reasoning": "Great for your roadtrip because it has cruise control and spacious seating.", "score": 85 }
 ]
@@ -318,7 +323,7 @@ Extract these fields:
    - meetings, work, conference, client visit → "Business"
    - vacation, sightseeing, weekend getaway → "Leisure"
    - kids, family visit, relatives traveling together → "Family Trip"
-   -搬家/relocation, transporting furniture/boxes → "Moving"
+   -/relocation, transporting furniture/boxes → "Moving"
 
 2) passengers: integer 1–5
    Total number of people traveling.
