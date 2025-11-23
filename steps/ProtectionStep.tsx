@@ -20,11 +20,18 @@ useEffect(() => {
     const scored = await geminiService.recommendProtections(customerContext, apiProtections);
 
     // 3. Transform AI results → UI format
-    const merged = scored.map((rec) => ({
-      ...rec.item,               // full Protection object
-      aiScore: rec.score,        // rename
-      aiReasoning: rec.reasoning // rename
-    }));
+    // Convert prices from USD -> EUR using fixed rate and keep AI fields
+    const EUR_RATE = 0.87;
+    const merged = scored.map((rec) => {
+      const priceUsd = typeof rec.item.price === 'number' ? rec.item.price : 0;
+      const priceEur = Math.round(priceUsd * EUR_RATE * 100) / 100; // 2 decimals
+      return {
+        ...rec.item,
+        price: priceEur,
+        aiScore: rec.score,
+        aiReasoning: rec.reasoning
+      } as (Protection & { aiScore: number; aiReasoning: string; });
+    });
 
     // 4. Sort by AI score
     merged.sort((a, b) => b.aiScore - a.aiScore);
@@ -85,7 +92,7 @@ useEffect(() => {
             <div>
               <h3 className="font-bold text-xl mb-1">{p.name}</h3>
               <div className="text-3xl font-extrabold mb-4">
-                {p.price === 0 ? "Free" : `€${p.price}`}
+                {p.price === 0 ? "Free" : `€${p.price.toFixed(2)}`}
                 <span className="text-sm font-normal opacity-70">/day</span>
               </div>
 
