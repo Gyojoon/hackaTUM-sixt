@@ -14,31 +14,30 @@ export interface Vehicle {
   id: string;
   name: string;
   category: string;
-  price: number; // Per day upgrade cost or total
+  price: number;
   imageUrl: string;
   features: string[];
   transmission: "manual" | "automatic";
   seats: number;
   bags: number;
-  // New fields from API
-  brand: string;
-  model: string;
-  groupType: string;
-  fuelType: string;
-  isNewCar: boolean;
-  isRecommended: boolean;
-  isExcitingDiscount: boolean;
-  attributes: {
+  brand?: string;
+  model?: string;
+  groupType?: string;
+  fuelType?: string;
+  isNewCar?: boolean;
+  isRecommended?: boolean;
+  isExcitingDiscount?: boolean;
+  attributes?: {
     key: string;
     title: string;
     value: string;
     iconUrl?: string;
   }[];
-  upsellReasons: {
+  upsellReasons?: {
     title: string;
     description: string;
   }[];
-  pricing: {
+  pricing?: {
     displayPrice: {
       amount: number;
       currency: string;
@@ -57,19 +56,18 @@ export interface Protection {
   price: number;
   description: string;
   coverageLevel: "basic" | "medium" | "premium";
-  // New fields from API
-  ratingStars: number;
-  includes: {
+  ratingStars?: number;
+  includes?: {
     id: string;
     title: string;
     description: string;
   }[];
-  excludes: {
+  excludes?: {
     id: string;
     title: string;
     description: string;
   }[];
-  pricing: {
+  pricing?: {
     displayPrice: {
       amount: number;
       currency: string;
@@ -83,10 +81,10 @@ export interface Protection {
 }
 
 export interface CustomerContext {
-  tripType: string; // e.g., 'business', 'leisure', 'skiing'
+  tripType: string;
   passengers: number;
-  luggage: string; // e.g., 'light', 'heavy', 'sports gear'
-  drivingComfort: string; // e.g., 'relaxed', 'sporty'
+  luggage: string;
+  drivingComfort: string;
   budgetFocus: boolean;
   duration: number;
   additionalNotes?: string;
@@ -95,7 +93,8 @@ export interface CustomerContext {
 export interface Recommendation<T> {
   item: T;
   reasoning: string;
-  score: number; // 0-100 relevance
+  score: number;
+  breakdown?: Record<string, number>;
 }
 
 export enum CheckoutStep {
