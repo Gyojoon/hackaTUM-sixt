@@ -99,15 +99,33 @@ export const api = {
       `${API_BASE_URL}/booking/${bookingId}/vehicles`
     );
 
+    const USD_TO_EUR = 0.87;
+
     return raw.deals.map((deal: any) => {
-      const rawPrice = deal?.pricing?.displayPrice?.amount;
-      const price = Number(rawPrice);
+      const rawDisplay = deal?.pricing?.displayPrice;
+      const rawTotal = deal?.pricing?.totalPrice;
+
+      const displayAmountRaw = Number(rawDisplay?.amount);
+      const totalAmountRaw = Number(rawTotal?.amount);
+
+      const displayCurrency = rawDisplay?.currency ?? "EUR";
+
+      // Convert from USD to EUR when needed
+      const displayAmount =
+        displayCurrency === "USD" && !isNaN(displayAmountRaw)
+          ? Math.round((displayAmountRaw * USD_TO_EUR) * 100) / 100
+          : displayAmountRaw;
+
+      const totalAmount =
+        rawTotal?.currency === "USD" && !isNaN(totalAmountRaw)
+          ? Math.round((totalAmountRaw * USD_TO_EUR) * 100) / 100
+          : totalAmountRaw;
 
       return {
         id: deal.vehicle.id,
         name: `${deal.vehicle.brand} ${deal.vehicle.model}`,
         category: deal.vehicle.groupType,
-        price: isNaN(price) ? 0 : price, // ⭐ NEVER NaN
+        price: isNaN(displayAmount) ? 0 : displayAmount, // ⭐ NEVER NaN
         imageUrl: deal.vehicle.images?.[0] ?? "",
         features: deal.vehicle.attributes?.map((a: any) => a.value) ?? [],
         transmission: deal.vehicle.transmissionType,
@@ -115,6 +133,18 @@ export const api = {
         bags: deal.vehicle.bagsCount,
         attributes: deal.vehicle.attributes,
         isNewCar: deal.vehicle.isNewCar,
+        // include normalized pricing (in EUR when converted)
+        pricing: {
+          displayPrice: {
+            amount: isNaN(displayAmount) ? 0 : displayAmount,
+            currency: displayCurrency === "USD" ? "EUR" : displayCurrency,
+            suffix: rawDisplay?.suffix ?? "",
+          },
+          totalPrice: {
+            amount: isNaN(totalAmount) ? 0 : totalAmount,
+            currency: rawTotal?.currency === "USD" ? "EUR" : rawTotal?.currency,
+          },
+        },
       };
     });
   },
