@@ -17,6 +17,7 @@ export const VehicleSelectionStep: React.FC = () => {
   >("recommended");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
+  const [selectedFuelTypes, setSelectedFuelTypes] = useState<string[]>([]);
   const [minSeats, setMinSeats] = useState<number>(1);
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
 
@@ -43,7 +44,46 @@ export const VehicleSelectionStep: React.FC = () => {
 
   const availableFeatures = useMemo(() => {
     const set = new Set<string>();
-    recommendations.forEach((r) => r.item.features?.forEach((f) => set.add(f)));
+    // Build a set of seat counts present in the recommendations so we can
+    // filter out features that just represent seat numbers (e.g. "4" or "4 seats").
+    const seatsSet = new Set<number>();
+    recommendations.forEach((r) => {
+      const s = Number(r.item.seats ?? 0);
+      if (!isNaN(s) && s > 0) seatsSet.add(s);
+    });
+
+    recommendations.forEach((r) =>
+      r.item.features?.forEach((f) => {
+        if (!f) return;
+        const fNorm = String(f).trim().toLowerCase();
+
+        // If feature starts with a number and that number is a known seat count,
+        // skip it (treat as seat info, not a feature).
+        const m = fNorm.match(/^(\d+)\b/);
+        if (m && seatsSet.has(Number(m[1]))) return;
+
+        set.add(f);
+      })
+    );
+
+    return Array.from(set);
+  }, [recommendations]);
+
+  const availableSeats = useMemo(() => {
+    const set = new Set<number>();
+    recommendations.forEach((r) => {
+      const s = Number(r.item.seats ?? 0);
+      if (!isNaN(s) && s > 0) set.add(s);
+    });
+    return Array.from(set).sort((a, b) => a - b);
+  }, [recommendations]);
+
+  const availableFuelTypes = useMemo(() => {
+    const set = new Set<string>();
+    recommendations.forEach((r) => {
+      const f = r.item.fuelType;
+      if (f) set.add(f);
+    });
     return Array.from(set);
   }, [recommendations]);
 
@@ -65,6 +105,11 @@ export const VehicleSelectionStep: React.FC = () => {
     // filter seats
     if (minSeats && minSeats > 1) {
       list = list.filter((r) => (r.item.seats ?? 0) >= minSeats);
+    }
+
+    // filter fuel types (if selected)
+    if (selectedFuelTypes.length > 0) {
+      list = list.filter((r) => selectedFuelTypes.includes(r.item.fuelType ?? ""));
     }
 
     // filter price
@@ -93,7 +138,7 @@ export const VehicleSelectionStep: React.FC = () => {
     }
 
     return list;
-  }, [recommendations, selectedCategories, selectedFeatures, minSeats, maxPrice, sortBy]);
+  }, [recommendations, selectedCategories, selectedFeatures, selectedFuelTypes, minSeats, maxPrice, sortBy]);
 
   const handleSelect = async (vehicle: Vehicle) => {
     if (!booking) return;
@@ -153,13 +198,28 @@ export const VehicleSelectionStep: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-semibold mb-1">Min seats</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={minSeats}
-                  onChange={(e) => setMinSeats(Number(e.target.value || 1))}
-                  className="w-full border rounded-md px-3 py-2 text-sm"
-                />
+                {availableSeats.length > 0 ? (
+                  <select
+                    value={minSeats}
+                    onChange={(e) => setMinSeats(Number(e.target.value))}
+                    className="w-full border rounded-md px-3 py-2 text-sm"
+                  >
+                    <option value={1}>Any</option>
+                    {availableSeats.map((s) => (
+                      <option key={s} value={s}>
+                        {s} seats
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="number"
+                    min={1}
+                    value={minSeats}
+                    onChange={(e) => setMinSeats(Number(e.target.value || 1))}
+                    className="w-full border rounded-md px-3 py-2 text-sm"
+                  />
+                )}
               </div>
 
               <div>
@@ -179,7 +239,7 @@ export const VehicleSelectionStep: React.FC = () => {
           </div>
 
           <div className="flex-1">
-            <div className="mb-2 text-sm font-semibold">Categories</div>
+            <div className="mb-2 text-sm font-semibold">Vehicle type</div>
             <div className="flex gap-2 flex-wrap">
               {availableCategories.map((cat) => {
                 const checked = selectedCategories.includes(cat);
@@ -235,6 +295,36 @@ export const VehicleSelectionStep: React.FC = () => {
                 </div>
               </>
             )}
+            {availableFuelTypes.length > 0 && (
+              <>
+                <div className="mt-3 mb-2 text-sm font-semibold">Fuel type</div>
+                <div className="flex gap-2 flex-wrap">
+                  {availableFuelTypes.map((fuel) => {
+                    const checked = selectedFuelTypes.includes(fuel);
+                    return (
+                      <label
+                        key={fuel}
+                        className={`text-xs border rounded-full px-3 py-1 cursor-pointer ${
+                          checked ? "bg-sixt-black text-white" : "bg-gray-100"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setSelectedFuelTypes((s) =>
+                              s.includes(fuel) ? s.filter((x) => x !== fuel) : [...s, fuel]
+                            )
+                          }
+                          className="mr-2 hidden"
+                        />
+                        {fuel}
+                      </label>
+                    );
+                  })}
+                </div>
+              </>
+            )}
           </div>
         </div>
         <div className="mt-3 text-right">
@@ -242,6 +332,7 @@ export const VehicleSelectionStep: React.FC = () => {
             onClick={() => {
               setSelectedCategories([]);
               setSelectedFeatures([]);
+              setSelectedFuelTypes([]);
               setMinSeats(1);
               setMaxPrice(null);
               setSortBy("recommended");

@@ -125,6 +125,13 @@ export const api = {
         id: deal.vehicle.id,
         name: `${deal.vehicle.brand} ${deal.vehicle.model}`,
         category: deal.vehicle.groupType,
+        // normalize fuel type from possible raw fields
+        fuelType:
+          deal.vehicle.fuelType ??
+          (deal.vehicle.fuel && typeof deal.vehicle.fuel === "string"
+            ? deal.vehicle.fuel
+            : deal.vehicle.fuel?.type) ??
+          undefined,
         price: isNaN(displayAmount) ? 0 : displayAmount, // ⭐ NEVER NaN
         imageUrl: deal.vehicle.images?.[0] ?? "",
         features: deal.vehicle.attributes?.map((a: any) => a.value) ?? [],

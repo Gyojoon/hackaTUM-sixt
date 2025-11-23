@@ -33,10 +33,10 @@ export const FindBookingStep: React.FC = () => {
         </div>
 
       <h1 className="text-3xl font-extrabold text-sixt-black mb-2 text-center">
-        Welcome
+        Start your Journey!
       </h1>
       <p className="text-gray-500 mb-8 text-center">
-        Start your premium experience digital check-in.
+        Unlock premium cars, added convenience, and peace of mind.
       </p>
 
       <div className="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl border border-gray-100">
