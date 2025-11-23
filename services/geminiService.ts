@@ -298,33 +298,59 @@ Return ONLY JSON array where each object has:
     }
 
     const prompt = `
-Analyze the following user text and extract structured booking information.
-User Text: "${text}"
+You are an information-extraction assistant for car-rental bookings.
 
-Map to these fields if possible. Be smart about synonyms and context:
+Given a user's message, extract only the booking details that are explicitly stated or can be unambiguously inferred from the text. 
+If a field is not mentioned clearly, OMIT it. Do NOT guess.
 
-1. tripType: One of ["Business", "Leisure", "Family Trip", "Moving"]
-   - "work", "meeting", "conference" -> "Business"
-   - "holiday", "vacation", "roadtrip", "fun" -> "Leisure"
-   - "kids", "parents", "family" -> "Family Trip"
-   - "furniture", "boxes", "relocating" -> "Moving"
+User message:
+"${text}"
 
-2. passengers: Number (1-5)
-   - Extract the number of people mentioned (e.g. "me and my wife" -> 2).
+Extract these fields:
 
-3. duration: Number (1-30)
-   - Extract days (e.g. "a week" -> 7, "weekend" -> 3).
+1) tripType: one of
+   - "Business"
+   - "Leisure"
+   - "Family Trip"
+   - "Moving"
+   Pick the best match from the user's intent.
+   Examples:
+   - meetings, work, conference, client visit → "Business"
+   - vacation, sightseeing, weekend getaway → "Leisure"
+   - kids, family visit, relatives traveling together → "Family Trip"
+   -搬家/relocation, transporting furniture/boxes → "Moving"
 
-4. luggage: One of ["Light", "Normal", "Heavy/Sports"]
-   - "backpack", "carry-on" -> "Light"
-   - "suitcase", "bag" -> "Normal"
-   - "skis", "surfboard", "golf", "lots of bags", "moving boxes" -> "Heavy/Sports"
+2) passengers: integer 1–5
+   Total number of people traveling.
+   If phrased like "me and 3 others" → 4.
+   If only "we" with no number → omit.
 
-5. priceRange: Number (Max price per day in EUR)
-   - Extract explicit budget limits (e.g. "under 100" -> 100).
+3) duration: integer 1–30 (days)
+   Convert common phrases:
+   - "one week" / "a week" → 7
+   - "weekend" → 2 (only if clearly a single weekend)
+   - "X nights" → X days
+   If duration is vague ("a few days") → omit.
 
-Return a JSON object with ONLY the fields you found. Do not guess if not mentioned.
-Example: {"passengers": 4, "tripType": "Family Trip", "priceRange": 30}
+4) luggage: one of
+   - "Light" (backpacks / small bags only)
+   - "Normal" (standard suitcases)
+   - "Heavy/Sports" (many suitcases, bulky items, sports gear, skis, bikes, moving boxes)
+   Only set if luggage level is stated or clearly implied.
+
+5) priceRange: number (EUR per day)
+   Extract a maximum daily budget if provided.
+   Examples:
+   - "not more than 30 euros" → 30
+   - "under €50/day" → 50
+   If only "cheap" or "affordable" with no number → omit.
+
+Output format:
+Return a SINGLE valid JSON object containing ONLY the fields you extracted.
+No extra keys, no explanations, no markdown.
+
+Example output:
+{"passengers": 4, "tripType": "Family Trip", "priceRange": 30, "luggage": "Normal"}
 `;
 
     const schema: Schema = {
@@ -346,7 +372,8 @@ Example: {"passengers": 4, "tripType": "Family Trip", "priceRange": 30}
 
     try {
       logToTerminal("Gemini: Extracting context from text...", text);
-      const result = await generateWithFallback({
+      const result = await ai.models.generateContent({
+        model: "gemini-2.5-pro",
         contents: prompt,
         config: {
           responseMimeType: "application/json",

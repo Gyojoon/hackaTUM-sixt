@@ -48,8 +48,8 @@ export const ContextStep: React.FC = () => {
           setIsTranscribing(false);
 
           if (text) {
-            const currentNotes = localContext.additionalNotes || "";
-            const newNotes = (currentNotes ? currentNotes + " " : "") + text;
+            // Overwrite notes to allow fresh context
+            const newNotes = text;
 
             // Update notes immediately
             setLocalContext((prev) => ({
@@ -128,6 +128,7 @@ export const ContextStep: React.FC = () => {
                     additionalNotes: e.target.value,
                   })
                 }
+                onFocus={(e) => e.target.select()}
                 onBlur={() => analyzeText(localContext.additionalNotes || "")}
                 placeholder="Describe your trip (e.g., 'Family roadtrip to the Alps with ski gear')..."
                 className="w-full p-5 pb-16 rounded-2xl bg-white border border-orange-100 focus:border-sixt-orange focus:ring-4 focus:ring-sixt-orange/10 transition-all resize-none h-40 shadow-sm text-sixt-black placeholder-gray-400 text-base leading-relaxed"
