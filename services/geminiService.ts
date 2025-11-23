@@ -301,15 +301,30 @@ Return ONLY JSON array where each object has:
 Analyze the following user text and extract structured booking information.
 User Text: "${text}"
 
-Map to these fields if possible:
-- tripType: One of ["Business", "Leisure", "Family Trip", "Moving"]
-- passengers: Number (1-9)
-- duration: Number (1-30)
-- luggage: One of ["Light", "Normal", "Heavy/Sports"]
-- priceRange: Number (Max price per day in EUR)
+Map to these fields if possible. Be smart about synonyms and context:
+
+1. tripType: One of ["Business", "Leisure", "Family Trip", "Moving"]
+   - "work", "meeting", "conference" -> "Business"
+   - "holiday", "vacation", "roadtrip", "fun" -> "Leisure"
+   - "kids", "parents", "family" -> "Family Trip"
+   - "furniture", "boxes", "relocating" -> "Moving"
+
+2. passengers: Number (1-5)
+   - Extract the number of people mentioned (e.g. "me and my wife" -> 2).
+
+3. duration: Number (1-30)
+   - Extract days (e.g. "a week" -> 7, "weekend" -> 3).
+
+4. luggage: One of ["Light", "Normal", "Heavy/Sports"]
+   - "backpack", "carry-on" -> "Light"
+   - "suitcase", "bag" -> "Normal"
+   - "skis", "surfboard", "golf", "lots of bags", "moving boxes" -> "Heavy/Sports"
+
+5. priceRange: Number (Max price per day in EUR)
+   - Extract explicit budget limits (e.g. "under 100" -> 100).
 
 Return a JSON object with ONLY the fields you found. Do not guess if not mentioned.
-Example: {"passengers": 6, "tripType": "Family Trip", "priceRange": 150}
+Example: {"passengers": 4, "tripType": "Family Trip", "priceRange": 30}
 `;
 
     const schema: Schema = {
