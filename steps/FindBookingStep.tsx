@@ -24,10 +24,13 @@ export const FindBookingStep: React.FC = () => {
 
   return (
     <div className="flex flex-col items-center justify-center py-10">
-      <div className="w-20 h-20 bg-sixt-black rounded-2xl flex items-center justify-center mb-6 shadow-lg">
-        <span className="text-sixt-orange text-4xl font-bold">SIX</span>
-        <span className="text-white text-4xl font-bold">T</span>
-      </div>
+      <div className="flex justify-center mb-6">
+        <img
+            src="/images/sixt_logo.png"
+            alt="SIXT Logo"
+            className="h-20 w-auto drop-shadow-md"
+          />
+        </div>
 
       <h1 className="text-3xl font-extrabold text-sixt-black mb-2 text-center">
         Welcome

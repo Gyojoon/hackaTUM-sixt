@@ -89,6 +89,7 @@ export interface CustomerContext {
   drivingComfort: string; // e.g., 'relaxed', 'sporty'
   budgetFocus: boolean;
   duration: number;
+  additionalNotes?: string;
 }
 
 export interface Recommendation<T> {

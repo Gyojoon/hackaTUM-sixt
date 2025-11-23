@@ -3,7 +3,8 @@ import { useBooking } from "../context/BookingContext";
 import { CustomerContext } from "../types";
 
 export const ContextStep: React.FC = () => {
-  const { customerContext, setCustomerContext, nextStep, prevStep } = useBooking();
+  const { customerContext, setCustomerContext, nextStep, prevStep } =
+    useBooking();
   const [localContext, setLocalContext] =
     useState<CustomerContext>(customerContext);
 
@@ -132,6 +133,25 @@ export const ContextStep: React.FC = () => {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Additional Notes */}
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+            <i className="fa-solid fa-comment-dots text-sixt-orange"></i>{" "}
+            Anything else?
+          </h3>
+          <textarea
+            value={localContext.additionalNotes || ""}
+            onChange={(e) =>
+              setLocalContext({
+                ...localContext,
+                additionalNotes: e.target.value,
+              })
+            }
+            placeholder="e.g. I'm planning a roadtrip to the mountains..."
+            className="w-full p-4 rounded-xl bg-gray-50 border-none focus:ring-2 focus:ring-sixt-orange resize-none h-24"
+          />
         </div>
 
         <button
