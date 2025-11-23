@@ -303,14 +303,14 @@ Return ONLY JSON array where each object has:
     }
 
     const prompt = `
-Analyze user text: "${text}"
+Extract car booking details from users request: "${text}"
 
-Extract structured booking data (JSON). Omit missing fields.
-1. tripType: "Business" (work), "Leisure" (holiday), "Family Trip", "Moving".
-2. passengers: Total count (e.g. "couple" = 2).
-3. duration: Days (e.g. "weekend" = 3, "week" = 7).
-4. luggage: "Light", "Normal", "Heavy/Sports" (skis, big bags).
-5. priceRange: Max daily budget in EUR.
+Return JSON. Omit unknown fields.
+- tripType: "Business" (work/meeting), "Leisure" (vacation/fun), "Family Trip" (kids), "Moving" (boxes).
+- passengers: Integer count (e.g. "me and wife" -> 2).
+- duration: Days integer (e.g. "weekend" -> 3, "week" -> 7).
+- luggage: "Light" (backpack), "Normal" (suitcase), "Heavy/Sports" (skis/surfboard/moving).
+- priceRange: Max daily budget EUR integer (e.g. "under 100" -> 100).
 `;
 
     const schema: Schema = {
