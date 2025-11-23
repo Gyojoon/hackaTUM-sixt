@@ -63,6 +63,7 @@ Available Vehicles: ${JSON.stringify(
         category: v.category,
         features: v.features,
         price: v.price,
+        pricingDisplay: v.pricing?.displayPrice?.amount,
         seats: v.seats,
         bags: v.bags,
         transmission: v.transmission,

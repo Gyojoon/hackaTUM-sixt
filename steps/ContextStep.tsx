@@ -278,6 +278,33 @@ export const ContextStep: React.FC = () => {
           </div>
         </div>
 
+        {/* Price Range */}
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+            <i className="fa-solid fa-tag text-sixt-orange"></i> Max Price per
+            Day
+          </h3>
+          <div className="flex items-center gap-4">
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="10"
+              value={localContext.priceRange ?? 100}
+              onChange={(e) =>
+                setLocalContext({
+                  ...localContext,
+                  priceRange: parseInt(e.target.value),
+                })
+              }
+              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-sixt-orange"
+            />
+            <span className="font-bold text-xl w-20 text-center">
+              €{localContext.priceRange ?? 100}
+            </span>
+          </div>
+        </div>
+
         <button
           onClick={handleNext}
           disabled={!localContext.tripType}
