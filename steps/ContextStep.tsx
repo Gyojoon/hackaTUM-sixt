@@ -14,6 +14,16 @@ export const ContextStep: React.FC = () => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const analyzeText = async (text: string) => {
+    if (!text.trim()) return;
+    setIsAnalyzing(true);
+    const extracted = await geminiService.extractContextFromText(text);
+    setLocalContext((prev) => ({ ...prev, ...extracted }));
+    setIsAnalyzing(false);
+  };
+
   const handleStartRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -38,11 +48,17 @@ export const ContextStep: React.FC = () => {
           setIsTranscribing(false);
 
           if (text) {
+            const currentNotes = localContext.additionalNotes || "";
+            const newNotes = (currentNotes ? currentNotes + " " : "") + text;
+
+            // Update notes immediately
             setLocalContext((prev) => ({
               ...prev,
-              additionalNotes:
-                (prev.additionalNotes ? prev.additionalNotes + " " : "") + text,
+              additionalNotes: newNotes,
             }));
+
+            // Analyze context
+            analyzeText(newNotes);
           }
         };
         stream.getTracks().forEach((track) => track.stop());
@@ -88,6 +104,78 @@ export const ContextStep: React.FC = () => {
       </p>
 
       <div className="space-y-6">
+        {/* Additional Notes */}
+        <div className="group bg-gradient-to-br from-[#FFF5F0] via-white to-[#FFF0E6] p-1 rounded-2xl shadow-[0_8px_30px_rgb(255,95,0,0.12)] relative overflow-hidden transition-all hover:shadow-[0_8px_40px_rgb(255,95,0,0.18)]">
+          <div className="bg-white/40 backdrop-blur-sm p-6 rounded-xl h-full relative">
+            {/* Shine effect */}
+            <div className="absolute -top-24 -right-24 w-64 h-64 bg-sixt-orange/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div className="flex justify-between items-start mb-4 relative z-10">
+              <h3 className="font-bold text-lg flex items-center gap-3 text-sixt-black">
+                <div className="w-10 h-10 rounded-xl bg-white shadow-sm border border-orange-100 flex items-center justify-center text-sixt-orange">
+                  <i className="fa-solid fa-wand-magic-sparkles text-lg"></i>
+                </div>
+                Tell us about your trip
+              </h3>
+            </div>
+
+            <div className="relative z-10">
+              <textarea
+                value={localContext.additionalNotes || ""}
+                onChange={(e) =>
+                  setLocalContext({
+                    ...localContext,
+                    additionalNotes: e.target.value,
+                  })
+                }
+                onBlur={() => analyzeText(localContext.additionalNotes || "")}
+                placeholder="Describe your trip (e.g., 'Family roadtrip to the Alps with ski gear')..."
+                className="w-full p-5 pb-16 rounded-2xl bg-white border border-orange-100 focus:border-sixt-orange focus:ring-4 focus:ring-sixt-orange/10 transition-all resize-none h-40 shadow-sm text-sixt-black placeholder-gray-400 text-base leading-relaxed"
+              />
+
+              <div className="absolute bottom-4 right-4 left-4 flex justify-between items-center pointer-events-none">
+                <span className="text-xs font-medium text-sixt-orange/80 italic pl-1 transition-opacity duration-300">
+                  {isAnalyzing
+                    ? "Analyzing your request..."
+                    : isTranscribing
+                    ? "Listening..."
+                    : ""}
+                </span>
+
+                <button
+                  onClick={
+                    isRecording ? handleStopRecording : handleStartRecording
+                  }
+                  disabled={isTranscribing || isAnalyzing}
+                  className={`pointer-events-auto flex items-center gap-2.5 px-5 py-2.5 rounded-xl transition-all shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 font-bold text-sm ${
+                    isRecording
+                      ? "bg-red-500 text-white animate-pulse shadow-red-500/30"
+                      : "bg-sixt-black text-white hover:bg-gray-900 shadow-gray-900/20 hover:shadow-gray-900/30"
+                  }`}
+                >
+                  {isTranscribing || isAnalyzing ? (
+                    <>
+                      <i className="fa-solid fa-circle-notch fa-spin"></i>
+                      <span>Processing</span>
+                    </>
+                  ) : (
+                    <>
+                      <i
+                        className={`fa-solid ${
+                          isRecording ? "fa-stop" : "fa-microphone"
+                        }`}
+                      ></i>
+                      <span>
+                        {isRecording ? "Stop Recording" : "Voice Input"}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Trip Type */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
           <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
@@ -187,47 +275,6 @@ export const ContextStep: React.FC = () => {
                 {type}
               </button>
             ))}
-          </div>
-        </div>
-
-        {/* Additional Notes */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-          <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-            <i className="fa-solid fa-comment-dots text-sixt-orange"></i>{" "}
-            Anything else?
-          </h3>
-          <div className="relative">
-            <textarea
-              value={localContext.additionalNotes || ""}
-              onChange={(e) =>
-                setLocalContext({
-                  ...localContext,
-                  additionalNotes: e.target.value,
-                })
-              }
-              placeholder="e.g. I'm planning a roadtrip to the mountains..."
-              className="w-full p-4 pr-12 rounded-xl bg-gray-50 border-none focus:ring-2 focus:ring-sixt-orange resize-none h-24"
-            />
-            <button
-              onClick={isRecording ? handleStopRecording : handleStartRecording}
-              disabled={isTranscribing}
-              className={`absolute right-3 bottom-3 p-2 rounded-full transition-all ${
-                isRecording
-                  ? "bg-red-500 text-white animate-pulse"
-                  : "bg-gray-200 text-gray-600 hover:bg-gray-300"
-              }`}
-              title={isRecording ? "Stop Recording" : "Start Recording"}
-            >
-              {isTranscribing ? (
-                <i className="fa-solid fa-spinner fa-spin"></i>
-              ) : (
-                <i
-                  className={`fa-solid ${
-                    isRecording ? "fa-stop" : "fa-microphone"
-                  }`}
-                ></i>
-              )}
-            </button>
           </div>
         </div>
 

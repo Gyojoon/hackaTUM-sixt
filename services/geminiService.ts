@@ -285,4 +285,66 @@ Return ONLY JSON array where each object has:
       return "";
     }
   },
+
+  // ------------------------------------------------------------
+  // CONTEXT EXTRACTION
+  // ------------------------------------------------------------
+  async extractContextFromText(
+    text: string
+  ): Promise<Partial<CustomerContext>> {
+    if (!process.env.API_KEY || !text.trim()) {
+      return {};
+    }
+
+    const prompt = `
+Analyze the following user text and extract structured booking information.
+User Text: "${text}"
+
+Map to these fields if possible:
+- tripType: One of ["Business", "Leisure", "Family Trip", "Moving"]
+- passengers: Number (1-5)
+- duration: Number (1-30)
+- luggage: One of ["Light", "Normal", "Heavy/Sports"]
+
+Return a JSON object with ONLY the fields you found. Do not guess if not mentioned.
+Example: {"passengers": 4, "tripType": "Family Trip"}
+`;
+
+    const schema: Schema = {
+      type: Type.OBJECT,
+      properties: {
+        tripType: {
+          type: Type.STRING,
+          enum: ["Business", "Leisure", "Family Trip", "Moving"],
+        },
+        passengers: { type: Type.INTEGER },
+        duration: { type: Type.INTEGER },
+        luggage: {
+          type: Type.STRING,
+          enum: ["Light", "Normal", "Heavy/Sports"],
+        },
+      },
+    };
+
+    try {
+      logToTerminal("Gemini: Extracting context from text...", text);
+      const result = await generateWithFallback({
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: schema,
+        },
+      });
+
+      const parsed = safeParseJSON<Partial<CustomerContext>>(
+        result.text || "{}",
+        {}
+      );
+      logToTerminal("Gemini: Extracted context", parsed);
+      return parsed;
+    } catch (e) {
+      logToTerminal("Gemini Error (Extraction)", e);
+      return {};
+    }
+  },
 };
