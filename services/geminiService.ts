@@ -7,8 +7,7 @@ const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 const MODELS = [
   "gemini-2.5-flash-lite",
   "gemini-2.0-flash",
-  "gemini-2.5-pro",
-  "gemini-2.5-flash",
+  "gemini-2.0-flash-lite",
 ];
 
 async function generateWithFallback(params: any) {
@@ -68,12 +67,12 @@ Available Vehicles: ${JSON.stringify(
 
 Task: Rank all vehicles (0–100). Provide a JSON array where each object has:
 - vehicleId: The exact "id" from the Available Vehicles list.
-- reasoning: A short explanation.
+- reasoning: A short explanation. If the user provided "additionalNotes" (e.g. roadtrip), highlight specific vehicle features that match those needs.
 - score: A number between 0 and 100.
 
 Example:
 [
-  { "vehicleId": "uuid-1", "reasoning": "Good fit", "score": 85 }
+  { "vehicleId": "uuid-1", "reasoning": "Great for your roadtrip because it has cruise control and spacious seating.", "score": 85 }
 ]
 `;
 
@@ -148,6 +147,7 @@ ${JSON.stringify(protections)}
 TASK:
 Score ALL protection packages (0–100).
 Do NOT filter. Do NOT omit "I don't need protection".
+If the user provided "additionalNotes", consider them for the reasoning (e.g. if "roadtrip", emphasize roadside assistance or lower deductible).
 
 Return ONLY JSON array where each object has:
 - protectionId: The exact "id" from the Protection Packages list.
