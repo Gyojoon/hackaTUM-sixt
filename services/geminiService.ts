@@ -243,4 +243,46 @@ Return ONLY JSON array where each object has:
       return "Sorry, I'm having trouble connecting right now.";
     }
   },
+
+  // ------------------------------------------------------------
+  // AUDIO TRANSCRIPTION
+  // ------------------------------------------------------------
+  async transcribeAudio(
+    base64Audio: string,
+    mimeType: string
+  ): Promise<string> {
+    if (!process.env.API_KEY) {
+      return "";
+    }
+
+    try {
+      logToTerminal("Gemini: Transcribing audio...");
+
+      const result = await generateWithFallback({
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                inlineData: {
+                  mimeType: mimeType,
+                  data: base64Audio,
+                },
+              },
+              {
+                text: "Generate a transcript of the speech. Do not add any other text.",
+              },
+            ],
+          },
+        ],
+      });
+
+      const text = result.text || "";
+      logToTerminal("Gemini: Transcription result", text);
+      return text;
+    } catch (e) {
+      logToTerminal("Gemini Error (Transcription)", e);
+      return "";
+    }
+  },
 };

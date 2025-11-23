@@ -1,12 +1,67 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useBooking } from "../context/BookingContext";
 import { CustomerContext } from "../types";
+import { geminiService } from "../services/geminiService";
 
 export const ContextStep: React.FC = () => {
   const { customerContext, setCustomerContext, nextStep, prevStep } =
     useBooking();
   const [localContext, setLocalContext] =
     useState<CustomerContext>(customerContext);
+
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  const handleStartRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorderRef.current = new MediaRecorder(stream);
+      chunksRef.current = [];
+
+      mediaRecorderRef.current.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+
+      mediaRecorderRef.current.onstop = async () => {
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        const reader = new FileReader();
+        reader.readAsDataURL(blob);
+        reader.onloadend = async () => {
+          const base64data = (reader.result as string).split(",")[1];
+          setIsTranscribing(true);
+          const text = await geminiService.transcribeAudio(
+            base64data,
+            blob.type
+          );
+          setIsTranscribing(false);
+
+          if (text) {
+            setLocalContext((prev) => ({
+              ...prev,
+              additionalNotes:
+                (prev.additionalNotes ? prev.additionalNotes + " " : "") + text,
+            }));
+          }
+        };
+        stream.getTracks().forEach((track) => track.stop());
+      };
+
+      mediaRecorderRef.current.start();
+      setIsRecording(true);
+    } catch (err) {
+      console.error("Error accessing microphone:", err);
+      alert("Could not access microphone.");
+    }
+  };
+
+  const handleStopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
 
   const handleNext = () => {
     setCustomerContext(localContext);
@@ -141,17 +196,39 @@ export const ContextStep: React.FC = () => {
             <i className="fa-solid fa-comment-dots text-sixt-orange"></i>{" "}
             Anything else?
           </h3>
-          <textarea
-            value={localContext.additionalNotes || ""}
-            onChange={(e) =>
-              setLocalContext({
-                ...localContext,
-                additionalNotes: e.target.value,
-              })
-            }
-            placeholder="e.g. I'm planning a roadtrip to the mountains..."
-            className="w-full p-4 rounded-xl bg-gray-50 border-none focus:ring-2 focus:ring-sixt-orange resize-none h-24"
-          />
+          <div className="relative">
+            <textarea
+              value={localContext.additionalNotes || ""}
+              onChange={(e) =>
+                setLocalContext({
+                  ...localContext,
+                  additionalNotes: e.target.value,
+                })
+              }
+              placeholder="e.g. I'm planning a roadtrip to the mountains..."
+              className="w-full p-4 pr-12 rounded-xl bg-gray-50 border-none focus:ring-2 focus:ring-sixt-orange resize-none h-24"
+            />
+            <button
+              onClick={isRecording ? handleStopRecording : handleStartRecording}
+              disabled={isTranscribing}
+              className={`absolute right-3 bottom-3 p-2 rounded-full transition-all ${
+                isRecording
+                  ? "bg-red-500 text-white animate-pulse"
+                  : "bg-gray-200 text-gray-600 hover:bg-gray-300"
+              }`}
+              title={isRecording ? "Stop Recording" : "Start Recording"}
+            >
+              {isTranscribing ? (
+                <i className="fa-solid fa-spinner fa-spin"></i>
+              ) : (
+                <i
+                  className={`fa-solid ${
+                    isRecording ? "fa-stop" : "fa-microphone"
+                  }`}
+                ></i>
+              )}
+            </button>
+          </div>
         </div>
 
         <button
