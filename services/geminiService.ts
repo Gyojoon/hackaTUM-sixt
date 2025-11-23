@@ -62,50 +62,18 @@ Available Vehicles: ${JSON.stringify(
         name: v.name,
         category: v.category,
         features: v.features,
-        price: v.price,
-        pricingDisplay: v.pricing?.displayPrice?.amount,
-        seats: v.seats,
-        bags: v.bags,
-        transmission: v.transmission,
-        isNewCar: v.isNewCar,
-        isExcitingDiscount: v.isExcitingDiscount,
+        price: v.pricing.displayPrice.amount,
       }))
     )}
 
-Task: For each vehicle, evaluate a set of explicit factors (0–100) and provide a short reasoning.
-The factors to evaluate are:
-- passengerFit: How well the vehicle fits the passenger count (0–100).
-- luggageFit: Suitability for luggage needs (0–100).
-- budgetFit: How well the vehicle matches the user's budget focus (0–100).
-- comfortFit: Comfort / brand / features suitability (0–100).
-  - featureMatch: Match between vehicle features and any 'additionalNotes' (e.g., "roadtrip", "skiing") (0–100).
-
-Return ONLY a JSON array where each object includes:
-- vehicleId: exact id from Available Vehicles
-- reasoning: short explanation using the factor names when relevant
-- score: final aggregated score (0–100)
-- componentScores: an object with the factor scores (passengerFit, luggageFit, budgetFit, comfortFit, featureMatch, totalScore)
-
-Notes for the model:
-- Ensure 'totalScore' is consistent with 'score' (both 0–100). 'totalScore' should reflect a weighted combination of the component scores (you may weight passengerFit and luggageFit higher for families/luggage-heavy trips, and budgetFit higher when 'budgetFocus' is true).
-- If 'additionalNotes' exists, emphasize featureMatch in the reasoning.
-- Keep reasoning concise (1-2 sentences) and factual.
+Task: Rank all vehicles (0–100). Provide a JSON array where each object has:
+- vehicleId: The exact "id" from the Available Vehicles list.
+- reasoning: A short explanation. If the user provided "additionalNotes" (e.g. roadtrip), highlight specific vehicle features that match those needs. If "priceRange" is set, penalize vehicles that exceed it.
+- score: A number between 0 and 100.
 
 Example:
 [
-  {
-    "vehicleId": "uuid-1",
-    "reasoning": "Good for your roadtrip: roomy interior and cruise control.",
-    "score": 85,
-    "componentScores": {
-      "passengerFit": 90,
-      "luggageFit": 85,
-      "budgetFit": 60,
-      "comfortFit": 80,
-      "featureMatch": 95,
-      "totalScore": 85
-    }
-  }
+  { "vehicleId": "uuid-1", "reasoning": "Great for your roadtrip because it has cruise control and spacious seating.", "score": 85 }
 ]
 `;
 
@@ -117,27 +85,8 @@ Example:
           vehicleId: { type: Type.STRING },
           reasoning: { type: Type.STRING },
           score: { type: Type.INTEGER },
-          componentScores: {
-            type: Type.OBJECT,
-            properties: {
-              passengerFit: { type: Type.INTEGER },
-              luggageFit: { type: Type.INTEGER },
-              budgetFit: { type: Type.INTEGER },
-              comfortFit: { type: Type.INTEGER },
-              featureMatch: { type: Type.INTEGER },
-              totalScore: { type: Type.INTEGER },
-            },
-            required: [
-              "passengerFit",
-              "luggageFit",
-              "budgetFit",
-              "comfortFit",
-              "featureMatch",
-              "totalScore",
-            ],
-          },
         },
-        required: ["vehicleId", "reasoning", "score", "componentScores"],
+        required: ["vehicleId", "reasoning", "score"],
       },
     };
 
@@ -153,12 +102,7 @@ Example:
       });
 
       const parsed = safeParseJSON<
-        {
-          vehicleId: string;
-          reasoning: string;
-          score: number;
-          componentScores: Record<string, number>;
-        }[]
+        { vehicleId: string; reasoning: string; score: number }[]
       >(result.text || "[]", []);
 
       logToTerminal("Gemini: Vehicle recommendations received", parsed);
@@ -166,14 +110,7 @@ Example:
       return parsed
         .map((p) => {
           const v = vehicles.find((veh) => veh.id === p.vehicleId);
-          return v
-            ? ({
-                item: v,
-                reasoning: p.reasoning,
-                score: p.score,
-                breakdown: p.componentScores,
-              } as Recommendation<Vehicle>)
-            : null;
+          return v ? { item: v, reasoning: p.reasoning, score: p.score } : null;
         })
         .filter((r): r is Recommendation<Vehicle> => r !== null)
         .sort((a, b) => b.score - a.score);
@@ -184,56 +121,6 @@ Example:
         reasoning: "AI unavailable",
         score: 50,
       }));
-    }
-  },
-
-  // ------------------------------------------------------------
-  // CONTEXT EXTRACTION
-  // ------------------------------------------------------------
-  async extractContextFromText(
-    text: string
-  ): Promise<Partial<CustomerContext>> {
-    if (!process.env.API_KEY) return {};
-
-    const prompt = `
-User freeform notes: ${JSON.stringify(text)}
-
-Task: Extract a JSON object with any of the following optional fields if present: tripType (string), passengers (integer), luggage (string: 'Light'|'Normal'|'Heavy/Sports'), drivingComfort (string), budgetFocus (boolean), duration (integer), additionalNotes (string).
-
-Return ONLY a JSON object. Example: { "tripType": "Family Trip", "passengers": 4, "luggage": "Heavy/Sports", "budgetFocus": true }
-`;
-
-    const schema: Schema = {
-      type: Type.OBJECT,
-      properties: {
-        tripType: { type: Type.STRING },
-        passengers: { type: Type.INTEGER },
-        luggage: { type: Type.STRING },
-        drivingComfort: { type: Type.STRING },
-        budgetFocus: { type: Type.BOOLEAN },
-        duration: { type: Type.INTEGER },
-        additionalNotes: { type: Type.STRING },
-      },
-    };
-
-    try {
-      const result = await generateWithFallback({
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-
-      const parsed = safeParseJSON<Partial<CustomerContext>>(
-        result.text || "{}",
-        {}
-      );
-
-      return parsed;
-    } catch (e) {
-      logToTerminal("Gemini Error (ExtractContext)", e);
-      return {};
     }
   },
 
@@ -414,15 +301,30 @@ Return ONLY JSON array where each object has:
 Analyze the following user text and extract structured booking information.
 User Text: "${text}"
 
-Map to these fields if possible:
-- tripType: One of ["Business", "Leisure", "Family Trip", "Moving"]
-- passengers: Number (1-9)
-- duration: Number (1-30)
-- luggage: One of ["Light", "Normal", "Heavy/Sports"]
-- priceRange: Number (Max price per day in EUR)
+Map to these fields if possible. Be smart about synonyms and context:
+
+1. tripType: One of ["Business", "Leisure", "Family Trip", "Moving"]
+   - "work", "meeting", "conference" -> "Business"
+   - "holiday", "vacation", "roadtrip", "fun" -> "Leisure"
+   - "kids", "parents", "family" -> "Family Trip"
+   - "furniture", "boxes", "relocating" -> "Moving"
+
+2. passengers: Number (1-5)
+   - Extract the number of people mentioned (e.g. "me and my wife" -> 2).
+
+3. duration: Number (1-30)
+   - Extract days (e.g. "a week" -> 7, "weekend" -> 3).
+
+4. luggage: One of ["Light", "Normal", "Heavy/Sports"]
+   - "backpack", "carry-on" -> "Light"
+   - "suitcase", "bag" -> "Normal"
+   - "skis", "surfboard", "golf", "lots of bags", "moving boxes" -> "Heavy/Sports"
+
+5. priceRange: Number (Max price per day in EUR)
+   - Extract explicit budget limits (e.g. "under 100" -> 100).
 
 Return a JSON object with ONLY the fields you found. Do not guess if not mentioned.
-Example: {"passengers": 6, "tripType": "Family Trip", "priceRange": 150}
+Example: {"passengers": 4, "tripType": "Family Trip", "priceRange": 30}
 `;
 
     const schema: Schema = {
