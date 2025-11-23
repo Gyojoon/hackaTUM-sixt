@@ -82,13 +82,6 @@ export interface Protection {
   };
 }
 
-export interface Addon {
-  id: string;
-  name: string;
-  price: number;
-  description: string;
-}
-
 export interface CustomerContext {
   tripType: string; // e.g., 'business', 'leisure', 'skiing'
   passengers: number;
@@ -110,7 +103,6 @@ export enum CheckoutStep {
   LICENSE_CHECK = 2,
   VEHICLE_SELECTION = 3,
   PROTECTION_UPSELL = 4,
-  ADDONS_UPSELL = 5,
   PAYMENT = 6,
   HANDOVER = 7,
 }

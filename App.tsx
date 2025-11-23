@@ -10,7 +10,6 @@ import { ContextStep } from './steps/ContextStep';
 import { LicenseStep } from './steps/LicenseStep';
 import { VehicleSelectionStep } from './steps/VehicleSelectionStep';
 import { ProtectionStep } from './steps/ProtectionStep';
-import { AddonStep } from './steps/AddonStep';
 import { SummaryPaymentStep } from './steps/SummaryPaymentStep';
 import { HandoverStep } from './steps/HandoverStep';
 
@@ -24,7 +23,6 @@ const CheckoutFlow = () => {
       case CheckoutStep.LICENSE_CHECK: return <LicenseStep />;
       case CheckoutStep.VEHICLE_SELECTION: return <VehicleSelectionStep />;
       case CheckoutStep.PROTECTION_UPSELL: return <ProtectionStep />;
-      case CheckoutStep.ADDONS_UPSELL: return <AddonStep />;
       case CheckoutStep.PAYMENT: return <SummaryPaymentStep />;
       case CheckoutStep.HANDOVER: return <HandoverStep />;
       default: return <FindBookingStep />;
