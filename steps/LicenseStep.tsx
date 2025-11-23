@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useBooking } from '../context/BookingContext';
 
 export const LicenseStep: React.FC = () => {
-  const { nextStep } = useBooking();
+  const { nextStep, prevStep } = useBooking();
   const [status, setStatus] = useState<'scanning' | 'verified'>('scanning');
 
   useEffect(() => {
@@ -14,6 +14,16 @@ export const LicenseStep: React.FC = () => {
 
   return (
     <div className="flex flex-col items-center justify-center py-12 animate-fade-in text-center">
+      <div className="mb-4 self-start w-full max-w-xl px-4">
+        <button
+          onClick={() => prevStep()}
+          className="text-sm text-sixt-black/70 hover:text-sixt-black flex items-center gap-2"
+        >
+          <i className="fa-solid fa-arrow-left"></i>
+          Back
+        </button>
+      </div>
+
       <h2 className="text-2xl font-extrabold text-sixt-black mb-8">Driver Verification</h2>
       
       <div className="relative w-48 h-48 mb-8">

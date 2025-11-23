@@ -5,7 +5,7 @@ import { geminiService } from "../services/geminiService";
 import { Vehicle, Recommendation } from "../types";
 
 export const VehicleSelectionStep: React.FC = () => {
-  const { booking, customerContext, setBooking, setSelectedVehicle, nextStep } =
+  const { booking, customerContext, setBooking, setSelectedVehicle, nextStep, prevStep } =
     useBooking();
   const [recommendations, setRecommendations] = useState<
     Recommendation<Vehicle>[]
@@ -48,6 +48,16 @@ export const VehicleSelectionStep: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
+      <div className="mb-4">
+        <button
+          onClick={() => prevStep()}
+          className="text-sm text-sixt-black/70 hover:text-sixt-black flex items-center gap-2"
+        >
+          <i className="fa-solid fa-arrow-left"></i>
+          Back
+        </button>
+      </div>
+
       <h2 className="text-2xl font-extrabold text-sixt-black mb-6">
         Choose Your Vehicle
       </h2>

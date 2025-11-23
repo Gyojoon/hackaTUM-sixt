@@ -9,6 +9,7 @@ export const SummaryPaymentStep: React.FC = () => {
     selectedProtection,
     nextStep,
     customerContext,
+    prevStep,
   } = useBooking();
   const [processing, setProcessing] = useState(false);
 
@@ -29,6 +30,16 @@ export const SummaryPaymentStep: React.FC = () => {
 
   return (
     <div className="animate-fade-in pb-24">
+      <div className="mb-4">
+        <button
+          onClick={() => prevStep()}
+          className="text-sm text-sixt-black/70 hover:text-sixt-black flex items-center gap-2"
+        >
+          <i className="fa-solid fa-arrow-left"></i>
+          Back
+        </button>
+      </div>
+
       <h2 className="text-2xl font-extrabold text-sixt-black mb-6">
         Summary & Payment
       </h2>

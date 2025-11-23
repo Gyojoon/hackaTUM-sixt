@@ -3,7 +3,7 @@ import { useBooking } from "../context/BookingContext";
 import { CustomerContext } from "../types";
 
 export const ContextStep: React.FC = () => {
-  const { customerContext, setCustomerContext, nextStep } = useBooking();
+  const { customerContext, setCustomerContext, nextStep, prevStep } = useBooking();
   const [localContext, setLocalContext] =
     useState<CustomerContext>(customerContext);
 
@@ -14,6 +14,16 @@ export const ContextStep: React.FC = () => {
 
   return (
     <div className="animate-fade-in">
+      <div className="mb-4">
+        <button
+          onClick={() => prevStep()}
+          className="text-sm text-sixt-black/70 hover:text-sixt-black flex items-center gap-2"
+        >
+          <i className="fa-solid fa-arrow-left"></i>
+          Back
+        </button>
+      </div>
+
       <h2 className="text-2xl font-extrabold text-sixt-black mb-2">
         Help us personalize your ride
       </h2>
