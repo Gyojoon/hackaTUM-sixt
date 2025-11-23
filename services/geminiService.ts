@@ -4,9 +4,7 @@ import { logToTerminal } from "../utils/logger";
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
-const MODELS = [
-  "gemini-2.5-flash",
-];
+const MODELS = ["gemini-2.5-flash"];
 
 async function generateWithFallback(params: any) {
   let lastError;
@@ -70,11 +68,11 @@ Task: Rank all vehicles (0–100). Provide a JSON array where each object has:
 - score: A number between 0 and 100.
 
 Important for price handling:
-- Treat any 'priceRange' present in the user context as EUR per day.
+- Treat any 'priceRange' present in the user context as total budget for the entire rental period (not per day).
 - When comparing prices, use EUR numeric values only (no currency symbols).
 - If the user mentioned another currency (for example USD or $), convert it to EUR using 1 USD = 0.92 EUR (approx.) before comparing; round to the nearest integer.
 
-Behavior note: Penalize vehicles whose daily price in EUR exceeds the provided 'priceRange'. Use the converted/parsed numeric value for any comparisons — do not assume other currencies.
+Behavior note: Penalize vehicles whose total price (daily price × duration) exceeds the provided 'priceRange' total budget. Use the converted/parsed numeric value for any comparisons — do not assume other currencies.
 
 Example output (JSON only):
 [
@@ -310,7 +308,7 @@ Return JSON. Omit unknown fields.
 - passengers: Integer count (e.g. "me and wife" -> 2).
 - duration: Days integer (e.g. "weekend" -> 3, "week" -> 7).
 - luggage: "Light" (backpack), "Normal" (suitcase), "Heavy/Sports" (skis/surfboard/moving).
-- priceRange: Max daily budget EUR integer (e.g. "under 100" -> 100).
+- priceRange: Total budget for entire rental EUR integer (e.g. "under 300 total" -> 300).
 `;
 
     const schema: Schema = {

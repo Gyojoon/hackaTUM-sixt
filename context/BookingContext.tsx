@@ -35,7 +35,7 @@ const defaultContext: CustomerContext = {
   drivingComfort: "",
   budgetFocus: false,
   duration: 3,
-  priceRange: 100,
+  priceRange: 300,
 };
 
 const BookingContext = createContext<BookingContextType | undefined>(undefined);

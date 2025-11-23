@@ -86,7 +86,7 @@ export interface CustomerContext {
   luggage: string;
   drivingComfort: string;
   budgetFocus: boolean;
-  priceRange?: number; // Max price per day
+  priceRange?: number; // Total budget for entire rental
   duration: number;
   additionalNotes?: string;
 }

@@ -5,8 +5,14 @@ import { geminiService } from "../services/geminiService";
 import { Vehicle, Recommendation } from "../types";
 
 export const VehicleSelectionStep: React.FC = () => {
-  const { booking, customerContext, setBooking, setSelectedVehicle, nextStep, prevStep } =
-    useBooking();
+  const {
+    booking,
+    customerContext,
+    setBooking,
+    setSelectedVehicle,
+    nextStep,
+    prevStep,
+  } = useBooking();
   const [recommendations, setRecommendations] = useState<
     Recommendation<Vehicle>[]
   >([]);
@@ -109,12 +115,15 @@ export const VehicleSelectionStep: React.FC = () => {
 
     // filter fuel types (if selected)
     if (selectedFuelTypes.length > 0) {
-      list = list.filter((r) => selectedFuelTypes.includes(r.item.fuelType ?? ""));
+      list = list.filter((r) =>
+        selectedFuelTypes.includes(r.item.fuelType ?? "")
+      );
     }
 
-    // filter price
+    // filter price (total budget)
     if (maxPrice !== null) {
-      list = list.filter((r) => r.item.price <= maxPrice!);
+      const duration = customerContext.duration || 1;
+      list = list.filter((r) => r.item.price * duration <= maxPrice!);
     }
 
     // sort
@@ -138,7 +147,15 @@ export const VehicleSelectionStep: React.FC = () => {
     }
 
     return list;
-  }, [recommendations, selectedCategories, selectedFeatures, selectedFuelTypes, minSeats, maxPrice, sortBy]);
+  }, [
+    recommendations,
+    selectedCategories,
+    selectedFeatures,
+    selectedFuelTypes,
+    minSeats,
+    maxPrice,
+    sortBy,
+  ]);
 
   const handleSelect = async (vehicle: Vehicle) => {
     if (!booking) return;
@@ -197,7 +214,9 @@ export const VehicleSelectionStep: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold mb-1">Min seats</label>
+                <label className="block text-sm font-semibold mb-1">
+                  Min seats
+                </label>
                 {availableSeats.length > 0 ? (
                   <select
                     value={minSeats}
@@ -223,14 +242,18 @@ export const VehicleSelectionStep: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold mb-1">Max price (€)</label>
+                <label className="block text-sm font-semibold mb-1">
+                  Total budget (€)
+                </label>
                 <input
                   type="number"
                   min={0}
                   placeholder="no limit"
                   value={maxPrice ?? ""}
                   onChange={(e) =>
-                    setMaxPrice(e.target.value === "" ? null : Number(e.target.value))
+                    setMaxPrice(
+                      e.target.value === "" ? null : Number(e.target.value)
+                    )
                   }
                   className="w-full border rounded-md px-3 py-2 text-sm"
                 />
@@ -255,7 +278,9 @@ export const VehicleSelectionStep: React.FC = () => {
                       checked={checked}
                       onChange={() =>
                         setSelectedCategories((s) =>
-                          s.includes(cat) ? s.filter((x) => x !== cat) : [...s, cat]
+                          s.includes(cat)
+                            ? s.filter((x) => x !== cat)
+                            : [...s, cat]
                         )
                       }
                       className="mr-2 hidden"
@@ -283,7 +308,9 @@ export const VehicleSelectionStep: React.FC = () => {
                           checked={checked}
                           onChange={() =>
                             setSelectedFeatures((s) =>
-                              s.includes(f) ? s.filter((x) => x !== f) : [...s, f]
+                              s.includes(f)
+                                ? s.filter((x) => x !== f)
+                                : [...s, f]
                             )
                           }
                           className="mr-2 hidden"
@@ -313,7 +340,9 @@ export const VehicleSelectionStep: React.FC = () => {
                           checked={checked}
                           onChange={() =>
                             setSelectedFuelTypes((s) =>
-                              s.includes(fuel) ? s.filter((x) => x !== fuel) : [...s, fuel]
+                              s.includes(fuel)
+                                ? s.filter((x) => x !== fuel)
+                                : [...s, fuel]
                             )
                           }
                           className="mr-2 hidden"
