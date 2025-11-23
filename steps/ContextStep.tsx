@@ -67,7 +67,7 @@ export const ContextStep: React.FC = () => {
             <input
               type="range"
               min="1"
-              max="9"
+              max="5"
               value={localContext.passengers}
               onChange={(e) =>
                 setLocalContext({
