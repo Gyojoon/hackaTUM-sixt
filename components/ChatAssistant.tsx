@@ -48,7 +48,8 @@ export const ChatAssistant: React.FC = () => {
         onClick={() => setIsOpen(!isOpen)}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-sixt-orange rounded-full shadow-xl flex items-center justify-center text-white hover:scale-105 transition-transform"
       >
-        {isOpen ? <i className="fa-solid fa-xmark text-2xl"></i> : <i className="fa-solid fa-sparkles text-2xl"></i>}
+        {isOpen ? <i className="fa-solid fa-xmark text-2xl"></i> : <i className="fa-solid fa-robot text-2xl"></i>
+}
       </button>
 
       {/* Chat Window */}
