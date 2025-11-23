@@ -298,59 +298,14 @@ Return ONLY JSON array where each object has:
     }
 
     const prompt = `
-You are an information-extraction assistant for car-rental bookings.
+Analyze user text: "${text}"
 
-Given a user's message, extract only the booking details that are explicitly stated or can be unambiguously inferred from the text. 
-If a field is not mentioned clearly, OMIT it. Do NOT guess.
-
-User message:
-"${text}"
-
-Extract these fields:
-
-1) tripType: one of
-   - "Business"
-   - "Leisure"
-   - "Family Trip"
-   - "Moving"
-   Pick the best match from the user's intent.
-   Examples:
-   - meetings, work, conference, client visit → "Business"
-   - vacation, sightseeing, weekend getaway → "Leisure"
-   - kids, family visit, relatives traveling together → "Family Trip"
-   - relocation, transporting furniture/boxes → "Moving"
-
-2) passengers: integer 1–5
-   Total number of people traveling.
-   If phrased like "me and 3 others" → 4.
-   If only "we" with no number → omit.
-
-3) duration: integer 1–30 (days)
-   Convert common phrases:
-   - "one week" / "a week" → 7
-   - "weekend" → 2 (only if clearly a single weekend)
-   - "X nights" → X days
-   If duration is vague ("a few days") → omit.
-
-4) luggage: one of
-   - "Light" (backpacks / small bags only)
-   - "Normal" (standard suitcases)
-   - "Heavy/Sports" (many suitcases, bulky items, sports gear, skis, bikes, moving boxes)
-   Only set if luggage level is stated or clearly implied.
-
-5) priceRange: number (EUR per day)
-   Extract a maximum daily budget if provided.
-   Examples:
-   - "not more than 30 euros" → 30
-   - "under €50/day" → 50
-   If only "cheap" or "affordable" with no number → omit.
-
-Output format:
-Return a SINGLE valid JSON object containing ONLY the fields you extracted.
-No extra keys, no explanations, no markdown.
-
-Example output:
-{"passengers": 4, "tripType": "Family Trip", "priceRange": 30, "luggage": "Normal"}
+Extract structured booking data (JSON). Omit missing fields.
+1. tripType: "Business" (work), "Leisure" (holiday), "Family Trip", "Moving".
+2. passengers: Total count (e.g. "couple" = 2).
+3. duration: Days (e.g. "weekend" = 3, "week" = 7).
+4. luggage: "Light", "Normal", "Heavy/Sports" (skis, big bags).
+5. priceRange: Max daily budget in EUR.
 `;
 
     const schema: Schema = {
