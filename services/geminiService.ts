@@ -318,7 +318,7 @@ Extract these fields:
    - meetings, work, conference, client visit → "Business"
    - vacation, sightseeing, weekend getaway → "Leisure"
    - kids, family visit, relatives traveling together → "Family Trip"
-   -搬家/relocation, transporting furniture/boxes → "Moving"
+   - relocation, transporting furniture/boxes → "Moving"
 
 2) passengers: integer 1–5
    Total number of people traveling.
