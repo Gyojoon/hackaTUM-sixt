@@ -1,7 +1,5 @@
 export const API_BASE_URL = "/api";
 
-export const MOCK_BOOKING_ID = "B-123456";
-
 // Initial system instruction for the Chat Assistant
 export const CHAT_SYSTEM_INSTRUCTION = `
 You are a premium, helpful, and knowledgeable digital rental agent for SIXT.
@@ -18,7 +16,6 @@ export const STEPS_LABELS = [
   "License",
   "Vehicle",
   "Protection",
-  "Extras",
   "Payment",
   "Key",
 ];

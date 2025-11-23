@@ -103,8 +103,8 @@ export enum CheckoutStep {
   LICENSE_CHECK = 2,
   VEHICLE_SELECTION = 3,
   PROTECTION_UPSELL = 4,
-  PAYMENT = 6,
-  HANDOVER = 7,
+  PAYMENT = 5,
+  HANDOVER = 6,
 }
 
 export interface ChatMessage {
