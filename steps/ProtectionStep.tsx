@@ -71,16 +71,14 @@ useEffect(() => {
           <div
             key={p.id}
             onClick={() => handleSelect(p)}
-            className={`relative p-6 rounded-2xl cursor-pointer transition-all border-2 
-            flex flex-col justify-between h-full 
-            ${index === 0 ? 
-              "bg-sixt-black text-white border-sixt-orange shadow-xl scale-105" : 
-              "bg-white text-gray-800 border-gray-200 hover:border-gray-300"
-            }`}
+            className={
+              "relative p-6 rounded-2xl cursor-pointer transition-all transform border-2 flex flex-col justify-between h-full bg-white text-gray-800 border-gray-200 hover:shadow-xl hover:scale-105 hover:border-sixt-orange"
+            }
           >
+            {/* Single Recommendation badge only for the top-scored protection */}
             {index === 0 && (
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-sixt-orange text-white text-xs font-bold px-4 py-1 rounded-full shadow-sm">
-                AI RECOMMENDED — {p.aiScore}%
+              <div className="absolute -top-3 -right-3 bg-sixt-orange text-white text-xs font-bold px-3 py-0.5 rounded-full shadow-sm">
+                Recommendation
               </div>
             )}
 
@@ -91,7 +89,7 @@ useEffect(() => {
                 <span className="text-sm font-normal opacity-70">/day</span>
               </div>
 
-              <p className={`text-sm mb-4 ${index === 0 ? "text-gray-300" : "text-gray-500"}`}>
+              <p className={`text-sm mb-4 text-gray-500`}>
                 {p.aiReasoning}
               </p>
 
@@ -109,9 +107,7 @@ useEffect(() => {
             </div>
 
             <button
-              className={`w-full py-3 rounded-xl font-bold 
-              ${index === 0 ? "bg-white text-sixt-black" : "bg-sixt-black text-white"}
-              `}
+              className={`w-full py-3 rounded-xl font-bold bg-sixt-black text-white hover:bg-sixt-orange transition-colors`}
             >
               Select Protection
             </button>
