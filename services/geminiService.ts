@@ -1,13 +1,29 @@
 import { GoogleGenAI, Type, Schema } from "@google/genai";
-import {
-  CustomerContext,
-  Vehicle,
-  Protection,
-  Recommendation,
-} from "../types";
+import { CustomerContext, Vehicle, Protection, Recommendation } from "../types";
 import { logToTerminal } from "../utils/logger";
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+const MODELS = [
+  "gemini-2.0-flash",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+];
+
+async function generateWithFallback(params: any) {
+  let lastError;
+  for (const model of MODELS) {
+    try {
+      logToTerminal(`Gemini: Trying model ${model}...`);
+      return await ai.models.generateContent({ ...params, model });
+    } catch (e) {
+      logToTerminal(`Gemini: ${model} failed, trying next...`);
+      lastError = e;
+    }
+  }
+  throw lastError;
+}
 
 // --- JSON CLEANUP HELPER ---
 function safeParseJSON<T>(text: string, fallback: T): T {
@@ -39,7 +55,6 @@ export const geminiService = {
       }));
     }
 
-    const model = "gemini-2.5-flash";
     const prompt = `
 User Context: ${JSON.stringify(context)}
 Available Vehicles: ${JSON.stringify(
@@ -51,12 +66,15 @@ Available Vehicles: ${JSON.stringify(
       }))
     )}
 
-Task: Rank all vehicles (0–100). Provide JSON list:
-{
-  "vehicleId": "...",
-  "reasoning": "...",
-  "score": number
-}
+Task: Rank all vehicles (0–100). Provide a JSON array where each object has:
+- vehicleId: The exact "id" from the Available Vehicles list.
+- reasoning: A short explanation.
+- score: A number between 0 and 100.
+
+Example:
+[
+  { "vehicleId": "uuid-1", "reasoning": "Good fit", "score": 85 }
+]
 `;
 
     const schema: Schema = {
@@ -68,14 +86,14 @@ Task: Rank all vehicles (0–100). Provide JSON list:
           reasoning: { type: Type.STRING },
           score: { type: Type.INTEGER },
         },
+        required: ["vehicleId", "reasoning", "score"],
       },
     };
 
     try {
       logToTerminal("Gemini: Recommending vehicles...", { context });
 
-      const result = await ai.models.generateContent({
-        model,
+      const result = await generateWithFallback({
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -121,7 +139,6 @@ Task: Rank all vehicles (0–100). Provide JSON list:
       }));
     }
 
-    const model = "gemini-2.5-flash";
     const prompt = `
 User Context: ${JSON.stringify(context)}
 
@@ -132,12 +149,10 @@ TASK:
 Score ALL protection packages (0–100).
 Do NOT filter. Do NOT omit "I don't need protection".
 
-Return ONLY JSON array:
-{
-  "protectionId": "...",
-  "reasoning": "...",
-  "score": number
-}
+Return ONLY JSON array where each object has:
+- protectionId: The exact "id" from the Protection Packages list.
+- reasoning: A short explanation.
+- score: A number between 0 and 100.
 `;
 
     const schema: Schema = {
@@ -149,14 +164,14 @@ Return ONLY JSON array:
           reasoning: { type: Type.STRING },
           score: { type: Type.INTEGER },
         },
+        required: ["protectionId", "reasoning", "score"],
       },
     };
 
     try {
       logToTerminal("Gemini: Recommending protections...", { context });
 
-      const result = await ai.models.generateContent({
-        model,
+      const result = await generateWithFallback({
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -205,7 +220,6 @@ Return ONLY JSON array:
       return "I'm currently offline (No API Key), but I'm here to help!";
     }
 
-    const model = "gemini-2.5-flash";
     const systemInstruction = `You are a SIXT digital agent. Current checkout state: ${JSON.stringify(
       currentContext
     )}. Answer concisely.`;
@@ -213,8 +227,7 @@ Return ONLY JSON array:
     try {
       logToTerminal("Gemini: Chat request", { history: history.slice(-2) });
 
-      const result = await ai.models.generateContent({
-        model,
+      const result = await generateWithFallback({
         contents: history.map((h) => ({
           role: h.role,
           parts: [{ text: h.content }],
