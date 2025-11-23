@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "../constants";
-import { Booking, Vehicle, Protection, Addon } from "../types";
+import { Booking, Vehicle, Protection } from "../types";
 import { logToTerminal } from "../utils/logger";
 
 // ----------------------------
@@ -147,25 +147,6 @@ export const api = {
       excludes: pkg.excludes,
       pricing: pkg.price,
     }));
-  },
-
-  // ----------------------------
-  // GET ADDONS
-  // ----------------------------
-  getAddons: async (bookingId: string): Promise<Addon[]> => {
-    const raw = await fetchJson<any>(
-      `${API_BASE_URL}/booking/${bookingId}/addons`
-    );
-
-    // Normalize Sixt add-ons
-    return raw.addons.flatMap((group: any) =>
-      group.options.map((o: any) => ({
-        id: o.chargeDetail.id,
-        name: o.chargeDetail.title,
-        price: Number(o.additionalInfo?.price?.displayPrice?.amount) || 0,
-        description: o.chargeDetail.description,
-      }))
-    );
   },
 
   // ----------------------------

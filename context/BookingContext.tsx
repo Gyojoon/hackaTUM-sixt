@@ -10,7 +10,6 @@ import {
   CustomerContext,
   Vehicle,
   Protection,
-  Addon,
   CheckoutStep,
 } from "../types";
 
@@ -23,8 +22,6 @@ interface BookingContextType {
   setSelectedVehicle: (v: Vehicle | null) => void;
   selectedProtection: Protection | null;
   setSelectedProtection: (p: Protection | null) => void;
-  selectedAddons: Addon[];
-  toggleAddon: (a: Addon) => void;
   currentStep: CheckoutStep;
   setCurrentStep: (s: CheckoutStep) => void;
   nextStep: () => void;
@@ -51,20 +48,9 @@ export const BookingProvider: React.FC<PropsWithChildren<{}>> = ({
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedProtection, setSelectedProtection] =
     useState<Protection | null>(null);
-  const [selectedAddons, setSelectedAddons] = useState<Addon[]>([]);
   const [currentStep, setCurrentStep] = useState<CheckoutStep>(
     CheckoutStep.FIND_BOOKING
   );
-
-  const toggleAddon = (addon: Addon) => {
-    setSelectedAddons((prev) => {
-      const exists = prev.find((a) => a.id === addon.id);
-      if (exists) {
-        return prev.filter((a) => a.id !== addon.id);
-      }
-      return [...prev, addon];
-    });
-  };
 
   const nextStep = () => {
     setCurrentStep(Math.min(currentStep + 1, CheckoutStep.HANDOVER));
@@ -85,8 +71,6 @@ export const BookingProvider: React.FC<PropsWithChildren<{}>> = ({
         setSelectedVehicle,
         selectedProtection,
         setSelectedProtection,
-        selectedAddons,
-        toggleAddon,
         currentStep,
         setCurrentStep,
         nextStep,

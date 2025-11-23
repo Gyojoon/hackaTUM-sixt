@@ -7,7 +7,6 @@ export const SummaryPaymentStep: React.FC = () => {
     booking,
     selectedVehicle,
     selectedProtection,
-    selectedAddons,
     nextStep,
     customerContext,
   } = useBooking();
@@ -18,8 +17,7 @@ export const SummaryPaymentStep: React.FC = () => {
   const baseTotal = booking ? booking.basePrice : 0;
   const vehicleUpgrade = (selectedVehicle?.price || 0) * days;
   const protectionTotal = (selectedProtection?.price || 0) * days;
-  const addonsTotal = selectedAddons.reduce((acc, curr) => acc + curr.price, 0);
-  const grandTotal = baseTotal + vehicleUpgrade + protectionTotal + addonsTotal;
+  const grandTotal = baseTotal + vehicleUpgrade + protectionTotal;
 
   const handlePay = async () => {
     if (!booking) return;
@@ -67,12 +65,6 @@ export const SummaryPaymentStep: React.FC = () => {
             </span>
             <span className="font-medium">€{protectionTotal.toFixed(2)}</span>
           </div>
-          {selectedAddons.map((a) => (
-            <div key={a.id} className="flex justify-between text-sm">
-              <span className="text-gray-600">{a.name}</span>
-              <span className="font-medium">€{a.price.toFixed(2)}</span>
-            </div>
-          ))}
           <div className="pt-4 mt-4 border-t border-gray-100 flex justify-between items-center">
             <span className="font-bold text-xl">Total</span>
             <span className="font-bold text-2xl text-sixt-orange">

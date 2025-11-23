@@ -3,7 +3,6 @@ import {
   CustomerContext,
   Vehicle,
   Protection,
-  Addon,
   Recommendation,
 } from "../types";
 import { logToTerminal } from "../utils/logger";
@@ -189,82 +188,6 @@ Return ONLY JSON array:
       logToTerminal("Gemini Error (Protections)", e);
       return protections.map((p) => ({
         item: p,
-        reasoning: "Available",
-        score: 50,
-      }));
-    }
-  },
-
-  // ------------------------------------------------------------
-  // ADDONS
-  // ------------------------------------------------------------
-  async recommendAddons(
-    context: CustomerContext,
-    addons: Addon[]
-  ): Promise<Recommendation<Addon>[]> {
-    if (!process.env.API_KEY) {
-      return addons.map((a) => ({
-        item: a,
-        reasoning: "Available extra",
-        score: 50,
-      }));
-    }
-
-    const model = "gemini-2.5-flash";
-    const prompt = `
-Context: ${JSON.stringify(context)}
-Addons: ${JSON.stringify(addons)}
-
-Task:
-Score ALL addons (0–100). Return JSON:
-{
-  "addonId": "...",
-  "reasoning": "...",
-  "score": number
-}
-`;
-
-    const schema: Schema = {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          addonId: { type: Type.STRING },
-          reasoning: { type: Type.STRING },
-          score: { type: Type.INTEGER },
-        },
-      },
-    };
-
-    try {
-      logToTerminal("Gemini: Recommending addons...", { context });
-
-      const result = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      });
-
-      const parsed = safeParseJSON<
-        { addonId: string; reasoning: string; score: number }[]
-      >(result.text || "[]", []);
-
-      logToTerminal("Gemini: Addon recommendations received", parsed);
-
-      return parsed
-        .map((p) => {
-          const item = addons.find((i) => i.id === p.addonId);
-          return item ? { item, reasoning: p.reasoning, score: p.score } : null;
-        })
-        .filter((r): r is Recommendation<Addon> => r !== null)
-        .sort((a, b) => b.score - a.score);
-    } catch (e) {
-      logToTerminal("Gemini Error (Addons)", e);
-      return addons.map((a) => ({
-        item: a,
         reasoning: "Available",
         score: 50,
       }));
