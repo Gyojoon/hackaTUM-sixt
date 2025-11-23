@@ -96,9 +96,12 @@ useEffect(() => {
                 <span className="text-sm font-normal opacity-70">/day</span>
               </div>
 
-              <p className={`text-sm mb-4 text-gray-500`}>
-                {p.aiReasoning}
-              </p>
+              <div className="bg-orange-50 border border-orange-100 rounded-lg p-2 mb-3 flex gap-2 items-start">
+                <i className="fa-solid fa-robot text-sixt-orange mt-1 text-xs"></i>
+                <p className="text-xs text-gray-700 italic">
+                  "{p.aiReasoning}"
+                </p>
+              </div>
 
               <ul className="text-sm space-y-2 mb-6">
                 {p.includes.length === 0 && (

@@ -4,7 +4,7 @@ import { logToTerminal } from "../utils/logger";
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
-const MODELS = ["gemini-2.5-flash"];
+const MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"];
 
 async function generateWithFallback(params: any) {
   let lastError;
@@ -62,22 +62,22 @@ Available Vehicles: ${JSON.stringify(
       }))
     )}
 
-Task: Rank all vehicles (0–100). Provide a JSON array where each object has:
-- vehicleId: The exact "id" from the Available Vehicles list.
-- reasoning: A short explanation. If the user provided "additionalNotes" (e.g. roadtrip), highlight specific vehicle features that match those needs.
-- score: A number between 0 and 100.
+TASK:
+Score and rank ALL vehicles from 0–100 based on how well they match the user’s needs, preferences, budget, and trip purpose.
 
-Important for price handling:
-- Treat any 'priceRange' present in the user context as total budget for the entire rental period (not per day).
-- When comparing prices, use EUR numeric values only (no currency symbols).
-- If the user mentioned another currency (for example USD or $), convert it to EUR using 1 USD = 0.92 EUR (approx.) before comparing; round to the nearest integer.
+GUIDELINES:
+- Favor vehicles that improve comfort, convenience, safety, fuel efficiency, or overall travel experience — especially if they offer meaningful added value for only a slightly higher price.
+- If the user is undecided or gave minimal details, lean toward recommending vehicles with broader benefits, versatility, or premium features.
+- Respect clear budget constraints — but still highlight when an upgrade may significantly enhance their rental experience.
+- Do NOT assume preferences not provided by the user.
 
-Behavior note: Penalize vehicles whose total price (daily price × duration) exceeds the provided 'priceRange' total budget. Use the converted/parsed numeric value for any comparisons — do not assume other currencies.
+OUTPUT:
+Return ONLY a JSON array. Each object must include:
+- vehicleId: exact ID from Available Vehicles
+- reasoning: concise, user-focused explanation of why it fits and whether upgrading offers worthwhile benefits
+- score: number between 0–100
 
-Example output (JSON only):
-[
-  { "vehicleId": "uuid-1", "reasoning": "Great for your roadtrip because it has cruise control and spacious seating.", "score": 85 }
-]
+Keep reasoning helpful, transparent, and supportive — never pushy.
 `;
 
     const schema: Schema = {
@@ -149,14 +149,21 @@ Protection Packages:
 ${JSON.stringify(protections)}
 
 TASK:
-Score ALL protection packages (0–100).
-Do NOT filter. Do NOT omit "I don't need protection".
-If the user provided "additionalNotes", consider them for the reasoning (e.g. if "roadtrip", emphasize roadside assistance or lower deductible).
+Score ALL protection packages (0–100). Do NOT filter. Do NOT omit “I don't need protection.”
 
-Return ONLY JSON array where each object has:
-- protectionId: The exact "id" from the Protection Packages list.
-- reasoning: A short explanation.
-- score: A number between 0 and 100.
+GUIDELINES:
+- Consider the user’s trip details, confidence, risk level, destination, and financial comfort.
+- Highlight realistic benefits — reduced liability, convenience, peace of mind, or protection from unexpected costs.
+- Respect clear budget limits or signals of low interest — avoid aggressive upselling.
+
+OUTPUT REQUIREMENTS:
+Return ONLY a JSON array where each object has:
+- protectionId
+- reasoning: MAX 45 words, up to 2 sentences, clear, user-focused, value-oriented
+- score: 0–100
+
+Keep reasoning concise, helpful, and neutral — no filler, no long explanations.
+Do NOT include extra commentary outside the JSON array.
 `;
 
     const schema: Schema = {

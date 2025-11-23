@@ -48,7 +48,7 @@ export const LicenseStep: React.FC = () => {
       <p className="text-gray-500 max-w-xs mx-auto">
         {status === 'scanning' 
           ? 'Connecting to secure identity provider.' 
-          : 'Max Mustermann, verified successfully.'}
+          : 'Verified successfully.'}
       </p>
 
       {status === 'verified' && (
